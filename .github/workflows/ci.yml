@@ -28,7 +28,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Mesma versão do release.yml: o stable mais novo quebra o tauri-build no macOS (PermissionDenied).
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
 
       - uses: Swatinem/rust-cache@v2
 

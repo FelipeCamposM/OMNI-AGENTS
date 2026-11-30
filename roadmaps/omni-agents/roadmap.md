@@ -700,3 +700,9 @@ do Histórico dele (a nossa reusa a conversa existente).
 - [x] Conversa no Suave (só `estiloSuave.css`): seu balão em degradê com canto achatado, avatar redondo com halo,
   texto 15px, código em cartão arredondado (13px), tabela em cartão com cabeçalho, citação com barrinha, ações em
   cartão leve, anexos/imagens/aprovação arredondados. Print conferido no web do PC (fixture).
+
+### Release v0.7.19 (2026-11-30)
+
+- [x] Publicada e liberada como latest (Windows, Mac e Linux): estilo Suave (Pixel | Suave), web/celular seguindo
+  o PC, conversa e botões refinados no Suave. CI (`ci.yml`) também fixado no Rust 1.99.1: o stable quebrava o
+  `tauri-build` no macOS (PermissionDenied), mesma causa já resolvida no release.yml.
