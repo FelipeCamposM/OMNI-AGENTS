@@ -669,3 +669,34 @@ do Histórico dele (a nossa reusa a conversa existente).
 - [x] Publicada e liberada como latest (Windows, Mac e Linux): Estudos (Roadmaps, Mentor, Pomodoro, Análises),
   login de 1 ano do Claude, cor de destaque livre, visualizador de HTML, Markdown em páginas A4 + Baixar PDF e
   as correções de Codex compactado e perguntas do Claude. Rust 1.99.1 fixo no release.yml resolveu o build Mac/Linux.
+
+### Estilo do app: Pixel | Suave (2026-11-29, sem release)
+
+- [x] Aparência → Tema → "Estilo do app" (`settings.estilo`, `data-estilo` no `<html>`, aplicado em `main.tsx`
+  antes do 1º quadro). Trocar grava e recarrega a janela.
+- [x] `postcss-estilo.js` (ligado no `vite.config.ts`, depois do Tailwind): sombra dura → `var(--sombra-suave-*,
+  original)`, borda 2-3px → `var(--borda-suave, original)`, `steps()` → `var(--passos-suave, original)`, e regra
+  com caixa pixel sem raio ganha `border-radius` só em `:root[data-estilo="suave"]`. No pixel nada muda (fallback).
+  Variáveis e ajustes globais em `src/estiloSuave.css`. Teste: `src/test/estiloSuave.test.ts`.
+- [ ] Ícones arredondados no suave (lucide-static como devDependency + gerador, igual ao `gen-pixel-icons.mjs`):
+  instalação bloqueada pela permissão, aguardando a pessoa liberar.
+- [ ] Ver na tela (precisa reiniciar o `npm run dev`: mudou o `vite.config.ts`) e ajustar o que destoar.
+- [x] Web/celular seguem o PC: `estilo` no `PublishedTheme` (protocolo + `App.tsx`), `mobile/tema.ts` aplica e
+  recarrega se mudou, `web/main.tsx`/`mobile/main.tsx` aplicam o guardado antes do 1º quadro e carregam as
+  fontes. `vite.mobile.config.ts` também passa pelo `postcss-estilo.js`. Prints conferidos na fixture
+  (`OMNI_FIXTURE_ESTILO=suave cargo test -p omni-engine browser_fixture -- --ignored`).
+- [ ] Web/celular no app instalado: o engine embute `dist-mobile` na compilação, então só chega numa release.
+- [ ] Estilos inline com sombra dura (ex.: `IconeDoRoadmap` em `roadmaps/comuns.tsx`) não passam pelo plugin.
+- [x] Suave com a fonte do AdPilot: Inter (texto) e Sora (títulos/`.pixel-text`, sem caixa-alta), embutidas via
+  `@fontsource-variable/*`. Ícones: `gen-pixel-icons.mjs` agora inlinea também o equivalente do `lucide-static`
+  (mapa `LUCIDE`); `makeIcon` desenha o Lucide quando `data-estilo="suave"`. Marcas sem equivalente seguem pixel.
+  Amostras da cor de destaque viram bolinhas. Print conferido (Configurações → Aparência).
+- [x] Acabamento do Suave (2026-11-30): plugin também arredonda `border-radius: 0` declarado, caixas de borda
+  fina de 1px (`--raio-suave-sm`) e quadradinhos pintados de até 8px (viram bolinha). `estiloSuave.css`:
+  ação principal/opção escolhida em degradê com brilho e halo, botão neutro com linha fina, campo com anel de
+  foco, item ativo do menu com faixa em degradê, fio de luz no topo das superfícies. Escala de cantos 10/12/18.
+- [x] Texto dos botões maior no Suave (13,5px no `sm`, 15px no `md`/`lg`): o padding do `Button` era medido
+  para a fonte pixel e sobrava vazio com Inter. Só a fonte muda, para não inflar botões de ícone com `p-*`.
+- [x] Conversa no Suave (só `estiloSuave.css`): seu balão em degradê com canto achatado, avatar redondo com halo,
+  texto 15px, código em cartão arredondado (13px), tabela em cartão com cabeçalho, citação com barrinha, ações em
+  cartão leve, anexos/imagens/aprovação arredondados. Print conferido no web do PC (fixture).

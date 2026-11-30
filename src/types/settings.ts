@@ -2,6 +2,7 @@ import { PALETA_PADRAO } from "../lib/palettes";
 import type { ShortcutOverrides } from "../lib/shortcuts";
 
 export type Theme = "escuro" | "claro" | "sistema";
+export type Estilo = "pixel" | "suave";
 /**
  * Fundos estáticos (CSS, em `src/index.css`) mais qualquer id de efeito
  * animado registrado em `src/components/backgrounds/registry.tsx`.
@@ -22,6 +23,9 @@ export type MotionLevel = "completas" | "reduzidas" | "desligadas";
 /** Preferências visuais do shell. Cada workspace/pane herda daqui. */
 export interface AppSettings {
   theme: Theme;
+  /** Cara dos componentes: `pixel` (bordas grossas, sombra dura, cantos retos) ou `suave`
+   *  (arredondado, borda fina, sombra difusa). Trocar recarrega a janela (`src/estiloSuave.css`). */
+  estilo: Estilo;
 
   /**
    * Id da paleta de cor (ver `src/lib/palettes.ts`). Vale para ícones, foco,
@@ -62,6 +66,7 @@ export type AgentView = "conversa" | "terminal";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "escuro",
+  estilo: "pixel",
 
   accent: PALETA_PADRAO,
   background: "gradient-waves",

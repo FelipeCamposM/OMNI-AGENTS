@@ -2,6 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import "./index.css";
+// Fontes do estilo suave (as mesmas do AdPilot), embutidas: o app não busca nada na rede para isso.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/sora";
+import "./estiloSuave.css";
+import { loadSettings } from "./services/settingsService";
 import { invoke } from "@tauri-apps/api/core";
 import { usarAbrirArquivo, usarBuscadorDeIcone, usarTransporte } from "./mobile/api";
 import { EVENTO_ABRIR_ARQUIVO } from "./mobile/anexos";
@@ -25,6 +30,9 @@ const marcarFoco = () => { document.documentElement.dataset.foco = document.hasF
 window.addEventListener("focus", marcarFoco);
 window.addEventListener("blur", marcarFoco);
 marcarFoco();
+
+// Antes do primeiro quadro: trocar o estilo recarrega a janela, e sem isto ela piscaria em pixel.
+document.documentElement.dataset.estilo = loadSettings().estilo;
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

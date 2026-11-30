@@ -14,6 +14,15 @@ export interface EntradaChangelog {
 
 export const CHANGELOG: EntradaChangelog[] = [
   {
+    version: "0.7.19",
+    date: "2026-11-30",
+    changes: [
+      "Novo: estilo Suave em Configurações → Aparência → Estilo do app. Troca o visual pixelado por cantos arredondados, sombras leves, a fonte Inter e ícones de traço fino. O app recarrega ao trocar.",
+      "O web e o celular seguem o estilo escolhido no PC.",
+      "No estilo Suave, a conversa ficou mais caprichada: sua mensagem em balão com degradê, avatar redondo, código e tabelas em cartões, e botões com texto maior.",
+    ],
+  },
+  {
     version: "0.7.18",
     date: "2026-11-26",
     changes: [

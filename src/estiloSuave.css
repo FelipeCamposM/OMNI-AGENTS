@@ -1,0 +1,200 @@
+/* Estilo "suave" (Aparência → Estilo do app): cantos arredondados, borda fina, sombra difusa e
+   movimento contínuo no lugar do pixel. O CSS do app continua escrito em pixel; o plugin
+   `postcss-estilo.js` deixou cada sombra dura, borda grossa e steps() apontando para as variáveis
+   abaixo, que só existem com data-estilo="suave" no <html>. */
+:root[data-estilo="suave"] {
+  --pixel-border: 1px;
+  --pixel-shadow: 0px;
+  --glass-radius: 14px;
+  --borda-suave: 1px;
+  --raio-suave-sm: 10px;
+  --raio-suave: 12px;
+  --raio-suave-lg: 18px;
+  --passos-suave: cubic-bezier(0.22, 1, 0.36, 1);
+  --sombra-suave-sm: 0 1px 2px rgb(0 0 0 / 0.28);
+  --sombra-suave-md: 0 8px 22px -10px rgb(0 0 0 / 0.55);
+  --sombra-suave-lg: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.03);
+  /* O contorno quase-preto do pixel vira a linha discreta das superfícies. */
+  --c-outline: 44 44 58;
+}
+:root[data-estilo="suave"][data-theme="claro"] {
+  --c-outline: 222 222 232;
+  --sombra-suave-sm: 0 1px 2px rgb(15 15 30 / 0.08);
+  --sombra-suave-md: 0 8px 22px -10px rgb(15 15 30 / 0.18);
+  --sombra-suave-lg: 0 24px 60px -20px rgb(15 15 30 / 0.28);
+}
+
+:root[data-estilo="suave"] body {
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+/* Títulos em Sora, sem o caixa-alta e a sombra de 2px do pixel. */
+:root[data-estilo="suave"] :is(h1, h2, h3, .pixel-text) {
+  font-family: "Sora Variable", "Inter Variable", sans-serif;
+  letter-spacing: -0.015em;
+}
+:root[data-estilo="suave"] .pixel-text { text-transform: none; text-shadow: none; font-weight: 650; }
+
+/* Amostras da cor de destaque em bolinhas; a escolhida ganha um anel. */
+:root[data-estilo="suave"] [role="radiogroup"][aria-label="Cor de destaque"] > * { border-radius: 999px; overflow: hidden; }
+
+/* Quem era quadrado de propósito no pixel (`rounded-none`) e os controles soltos ganham canto. */
+:root[data-estilo="suave"] .rounded-none { border-radius: var(--raio-suave); }
+:where(:root[data-estilo="suave"]) :where(button, input, select, textarea, kbd, [role="tab"], [role="option"]) {
+  border-radius: 8px;
+}
+:root[data-estilo="suave"] :focus-visible { outline-offset: 2px; border-radius: 8px; }
+
+/* Barra de rolagem em pílula. */
+:root[data-estilo="suave"] ::-webkit-scrollbar-thumb { border-radius: 999px; }
+
+/* Botões: clique afunda com escala leve em vez de deslocar pela sombra. */
+:root[data-estilo="suave"] .btn { font-weight: 600; transition: transform 160ms var(--passos-suave), box-shadow 160ms ease, background-color 160ms ease, color 160ms ease, opacity 160ms ease; }
+:root[data-estilo="suave"] .btn:active:not(:disabled) { transform: scale(0.97); }
+/* O padding do Button foi medido para a fonte pixel; com Inter o texto ficava pequeno no meio do
+   botão. Só o texto cresce: o padding fica, para não mexer nos botões de ícone com p-* próprio. */
+:root[data-estilo="suave"] .btn.text-xs { font-size: 13.5px; line-height: 1.15; letter-spacing: -0.005em; }
+:root[data-estilo="suave"] .btn.text-sm { font-size: 15px; line-height: 1.2; letter-spacing: -0.01em; }
+/* ── Acabamento (referência: AdPilot) ───────────────────────────────────────────────────────── */
+
+/* Superfícies: um fio de luz no topo dá volume sem voltar à sombra dura. */
+:root[data-estilo="suave"] :is(.glass, .popover) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 42%);
+}
+:root[data-estilo="suave"][data-theme="claro"] :is(.glass, .popover) { background-image: none; }
+
+/* Ação principal e opção escolhida: degradê da cor, brilho interno e halo na própria cor. */
+:root[data-estilo="suave"] :is(.btn-primary, .btn-glass[aria-pressed="true"]) {
+  background-image: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 18px -8px rgb(var(--c-selected) / 0.75);
+}
+:root[data-estilo="suave"] :is(.btn-primary, .btn-glass[aria-pressed="true"]):hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 8px 24px -8px rgb(var(--c-selected) / 0.9);
+}
+:root[data-estilo="suave"] .btn-primary:disabled { background-image: none; box-shadow: none; }
+
+/* Botão neutro: vidro escuro com linha fina, acende a linha no hover. */
+:root[data-estilo="suave"] .btn-glass:not([aria-pressed="true"]) {
+  background-color: rgb(var(--c-overlay) / 0.04);
+  border-color: rgb(var(--c-outline));
+  box-shadow: none;
+}
+:root[data-estilo="suave"] .btn-glass:not([aria-pressed="true"]):hover:not(:disabled) {
+  background-color: rgb(var(--c-overlay) / 0.08);
+  border-color: rgb(var(--c-overlay) / 0.18);
+}
+
+/* Campos afundados de leve; foco com anel e halo da cor. */
+:root[data-estilo="suave"] .field {
+  background-color: rgb(var(--c-bg-primary) / 0.7);
+  border-color: rgb(var(--c-outline));
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+:root[data-estilo="suave"] .field:hover:not(:disabled):not(:focus) { border-color: rgb(var(--c-overlay) / 0.18); }
+:root[data-estilo="suave"] :is(.field:focus, .field:focus-visible) {
+  border-color: rgb(var(--c-selected) / 0.8);
+  box-shadow: 0 0 0 3px rgb(var(--c-selected) / 0.22), 0 0 22px -6px rgb(var(--c-selected) / 0.45);
+}
+
+/* Item ativo de menu/lista: faixa em degradê, linha na cor e barrinha com brilho. */
+:root[data-estilo="suave"] .settings-menu-item[aria-current="page"] {
+  background-image: linear-gradient(90deg, rgb(var(--c-accent) / 0.2), rgb(var(--c-accent) / 0.04) 75%);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.3);
+}
+:root[data-estilo="suave"] :is(.settings-menu-item, .lateral-item) { border-radius: var(--raio-suave); overflow: hidden; }
+:root[data-estilo="suave"] .settings-menu-item::before {
+  left: 3px; width: 3px; border-radius: 999px; box-shadow: 0 0 10px rgb(var(--c-accent));
+}
+:root[data-estilo="suave"] .settings-menu-item[aria-current="page"] .settings-menu-icone {
+  box-shadow: 0 0 14px -2px rgb(var(--c-accent) / 0.55);
+}
+
+/* Títulos de seção em caixa-alta: mais leves, como as etiquetas do AdPilot. */
+:root[data-estilo="suave"] .uppercase { letter-spacing: 0.08em; font-weight: 600; }
+
+/* Código e teclas continuam monoespaçados, mas com a mesma família do sistema. */
+:root[data-estilo="suave"] :is(code, kbd, pre, .font-mono) { font-family: "Cascadia Code", ui-monospace, monospace; }
+
+/* ── Conversa (desktop, web e celular) ──────────────────────────────────────────────────────── */
+/* Sua mensagem: balão em degradê da cor com a "pontinha" achatada do lado de quem fala. */
+:root[data-estilo="suave"] .chat .bubble-user {
+  border-radius: 18px 18px 6px 18px;
+  border: 1px solid rgb(var(--c-accent) / 0.28);
+  background: linear-gradient(145deg, rgb(var(--c-accent) / 0.2), rgb(var(--c-accent) / 0.07));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 28px -16px rgb(var(--c-accent) / 0.8);
+  padding: 0.75rem 1rem 0.8125rem;
+}
+:root[data-estilo="suave"] .chat .bubble-user .bubble-author { color: rgb(var(--c-accent)); }
+:root[data-estilo="suave"] :is(.chat .mobile-message, .chat .bubble-markdown) { font-size: 0.9375rem; line-height: 1.7; }
+:root[data-estilo="suave"] .chat .bubble-author { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; }
+:root[data-estilo="suave"] .chat .bubble-time { font-size: 0.6875rem; font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+/* Avatar do agente em círculo com um halo leve da cor. */
+:root[data-estilo="suave"] .chat .bubble-avatar {
+  border-radius: 999px;
+  width: 2rem; height: 2rem;
+  border: 1px solid rgb(var(--c-accent) / 0.3);
+  background: radial-gradient(circle at 30% 25%, rgb(var(--c-accent) / 0.25), rgb(var(--c-bg-surface)) 75%);
+  box-shadow: 0 0 16px -5px rgb(var(--c-accent) / 0.6);
+}
+
+/* Bloco de código: cartão arredondado com topo discreto e letra legível. */
+:root[data-estilo="suave"] .chat .codigo {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid rgb(var(--c-outline));
+  background: rgb(var(--c-bg-primary) / 0.85);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 10px 26px -18px rgb(0 0 0 / 0.8);
+}
+:root[data-estilo="suave"] .chat .codigo-topo { padding: 0.375rem 0.375rem 0.375rem 0.875rem; background: rgb(var(--c-overlay) / 0.035); }
+:root[data-estilo="suave"] .chat .codigo-linguagem { font-size: 0.6875rem; letter-spacing: 0.02em; }
+:root[data-estilo="suave"] .chat .bubble-markdown .codigo pre { padding: 0.875rem 1rem; font-size: 0.8125rem; line-height: 1.6; }
+:root[data-estilo="suave"] .chat .bubble-markdown pre code { font-size: inherit; }
+:root[data-estilo="suave"] .chat .bubble-markdown pre { border-radius: 12px; }
+:root[data-estilo="suave"] .chat .bubble-markdown :not(pre) > code { border-radius: 6px; padding: 0.0625rem 0.375rem; font-size: 0.85em; font-weight: 500; }
+
+/* Tabela: cartão com cabeçalho tingido e linhas separadas por fio. */
+:root[data-estilo="suave"] .chat .bubble-markdown table {
+  width: fit-content; max-width: 100%;
+  border-collapse: separate; border-spacing: 0;
+  border: 1px solid rgb(var(--c-outline)); border-radius: 12px;
+  font-size: 0.875rem;
+}
+:root[data-estilo="suave"] .chat .bubble-markdown thead th {
+  padding: 0.5rem 0.875rem; background: rgb(var(--c-overlay) / 0.05);
+  font-weight: 600; color: rgb(var(--c-text-secondary));
+  border-bottom: 1px solid rgb(var(--c-outline));
+}
+:root[data-estilo="suave"] .chat .bubble-markdown td { padding: 0.5rem 0.875rem; border-bottom: 1px solid rgb(var(--c-outline) / 0.6); }
+:root[data-estilo="suave"] .chat .bubble-markdown tbody tr:last-child td { border-bottom: none; }
+:root[data-estilo="suave"] .chat .bubble-markdown tbody tr:hover td { background: rgb(var(--c-overlay) / 0.03); }
+
+/* Citação com barrinha arredondada; listas com marcador da cor. */
+:root[data-estilo="suave"] .chat .bubble-markdown blockquote {
+  border-left: none; position: relative; padding: 0.25rem 0 0.25rem 1rem; font-style: normal;
+}
+:root[data-estilo="suave"] .chat .bubble-markdown blockquote::before {
+  content: ""; position: absolute; left: 0; top: 0.25rem; bottom: 0.25rem; width: 3px; border-radius: 999px;
+  background: rgb(var(--c-accent) / 0.6);
+}
+
+/* Ações do agente: cartão leve em vez do filete. */
+:root[data-estilo="suave"] .chat .acoes {
+  border: 1px solid rgb(var(--c-outline) / 0.8); border-radius: 12px;
+  background: rgb(var(--c-overlay) / 0.025); padding: 0.375rem 0.75rem;
+}
+:root[data-estilo="suave"] .chat .acoes-ao-vivo { border-color: rgb(var(--c-accent) / 0.45); box-shadow: 0 0 18px -10px rgb(var(--c-accent)); }
+:root[data-estilo="suave"] .chat .acao-diff { border-radius: 10px; }
+:root[data-estilo="suave"] .chat .acao-contagem { border-radius: 6px; }
+
+/* Anexos, imagens, comandos, aprovação e "trabalhando" no mesmo desenho. */
+:root[data-estilo="suave"] .chat :is(.bubble-anexo, .bubble-imagem-botao, .bubble-imagem-falhou) { border-radius: 12px; overflow: hidden; border-width: 1px; }
+:root[data-estilo="suave"] .chat .bubble-anexo { background: rgb(var(--c-bg-primary) / 0.45); }
+:root[data-estilo="suave"] .chat .bubble-anexo-previa { border-radius: 8px; }
+:root[data-estilo="suave"] .chat .comando code { border-radius: 999px; padding: 0.1875rem 0.625rem; }
+:root[data-estilo="suave"] .chat .bubble-aprovacao { border-width: 1px; border-radius: 14px; }
+:root[data-estilo="suave"] .chat .bubble-working { border-radius: 999px; }
+:root[data-estilo="suave"] :is(.bubble-copiar, .codigo-copiar) { border-radius: 8px; }
+:root[data-estilo="suave"] .chat-dia { letter-spacing: 0.08em; }

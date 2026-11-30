@@ -63,6 +63,7 @@ export function useSettings() {
     root.dataset.bg = isBackgroundEffect(settings.background) ? "efeito" : settings.background;
     root.dataset.glass = settings.glass;
     root.dataset.motion = settings.animations;
+    root.dataset.estilo = settings.estilo;
     root.dataset.conversa = settings.conversationBackground;
     // 100% vira alfa .25 da cor do tema: acima disso a linha disputa com o texto.
     root.style.setProperty("--conversa-grade", String(settings.conversationGridOpacity / 400));
@@ -86,6 +87,7 @@ export function useSettings() {
     settings.terminalOpacity,
     settings.glass,
     settings.animations,
+    settings.estilo,
     settings.conversationBackground,
     settings.conversationGridOpacity,
   ]);

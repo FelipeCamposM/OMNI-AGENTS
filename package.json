@@ -2,7 +2,7 @@
   "name": "omni-agents",
   "license": "MIT",
   "private": true,
-  "version": "0.7.18",
+  "version": "0.7.19",
   "type": "module",
   "scripts": {
     "setup": "powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1",
@@ -27,6 +27,8 @@
     "version:check": "node scripts/sync-version.mjs --check"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/sora": "^5.3.0",
     "@gsap/react": "^2.1.2",
     "@monaco-editor/react": "^4.7.0",
     "@tauri-apps/api": "^2",
@@ -66,6 +68,7 @@
     "@vitejs/plugin-react": "^4",
     "autoprefixer": "^10",
     "jsdom": "^24",
+    "lucide-static": "^1.84.0",
     "pixelarticons": "^2.4.1",
     "postcss": "^8",
     "tailwindcss": "^3",

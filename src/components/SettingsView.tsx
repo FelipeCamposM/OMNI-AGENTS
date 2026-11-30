@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
-import type { AppSettings, Background, GlassLevel, MotionLevel, Theme } from "../types/settings";
+import type { AppSettings, Background, Estilo, GlassLevel, MotionLevel, Theme } from "../types/settings";
 import { UpdateCard } from "./UpdateCard";
 import { acenderNaTela, SettingsSearch, type Achado } from "./SettingsSearch";
 import { BACKGROUND_EFFECTS, isBackgroundEffect } from "./backgrounds/registry";
@@ -43,6 +43,11 @@ const SECTIONS: { id: SectionId; label: string; desc: string; icon: Icone; grupo
   { id: "relatorios", label: "Relatórios", desc: "Uso de IA por dia, contas e commits", icon: ChartIcon, grupo: "Dados e acesso" },
   { id: "armazenamento", label: "Armazenamento", desc: "Espaço das conversas por IA e conta", icon: DatabaseIcon, grupo: "Dados e acesso" },
   { id: "sobre", label: "Sobre", desc: "Versão, novidades e atualização", icon: StarIcon, grupo: "App" },
+];
+
+const ESTILOS: { value: Estilo; label: string }[] = [
+  { value: "pixel", label: "Pixel" },
+  { value: "suave", label: "Suave" },
 ];
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -207,6 +212,21 @@ function AparenciaSection({ settings, onChange }: SectionProps) {
   return (
     <div className="settings-grade settings-grade-par">
       <Card title="Tema">
+        <Segmented
+          label="Estilo do app"
+          description="Pixel: bordas grossas e cantos retos. Suave: cantos arredondados, linhas finas e sombras leves. A janela recarrega para trocar; os terminais continuam rodando."
+          options={ESTILOS}
+          value={settings.estilo}
+          onChange={(v) => {
+            if (v === settings.estilo) return;
+            onChange({ estilo: v });
+            // Dá tempo do useSettings gravar antes de recarregar.
+            window.setTimeout(() => window.location.reload(), 60);
+          }}
+        />
+
+        <Divider />
+
         <Segmented
           label="Tema"
           description="Claro, escuro ou seguir o Windows."

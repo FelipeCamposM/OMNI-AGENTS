@@ -152,14 +152,136 @@ const ICONS = {
   ChartBarIcon: "chart-bar-big",
 };
 
+/**
+ * Estilo "suave" (Aparência → Estilo do app): o mesmo ícone em traço arredondado, do `lucide-static`
+ * (ISC, devDependency). Marca sem equivalente no Lucide (npm, deno, vercel…) fica pixel nos dois.
+ */
+const LUCIDE = {
+  CheckIcon: "check",
+  ChevronDownIcon: "chevron-down",
+  SearchIcon: "search",
+  LoaderIcon: "loader-circle",
+  NotificationIcon: "bell",
+  SlidersIcon: "sliders-horizontal",
+  EditIcon: "pencil",
+  ChatIcon: "message-square",
+  TerminalIcon: "square-terminal",
+  ListIcon: "list",
+  DockerIcon: "container",
+  FolderIcon: "folder",
+  FolderPlusIcon: "folder-plus",
+  BookIcon: "book-open",
+  GitBranchIcon: "git-branch",
+  KanbanIcon: "layout-dashboard",
+  BoxIcon: "box",
+  CloseIcon: "x",
+  CopyIcon: "copy",
+  ReloadIcon: "refresh-cw",
+  PlayIcon: "play",
+  StopIcon: "square",
+  TrashIcon: "trash-2",
+  AlertIcon: "circle-alert",
+  WarningIcon: "triangle-alert",
+  CircleIcon: "circle",
+  ZapOffIcon: "zap-off",
+  FileIcon: "file",
+  FileTextIcon: "file-text",
+  ArchiveIcon: "archive",
+  PackageIcon: "package",
+  ImageIcon: "image",
+  VideoIcon: "video",
+  ClapperboardIcon: "clapperboard",
+  MusicIcon: "music",
+  WaveformIcon: "audio-waveform",
+  HeadphoneIcon: "headphones",
+  CodeIcon: "code",
+  ScriptIcon: "scroll-text",
+  BracesIcon: "braces",
+  BracketsIcon: "brackets",
+  BracketsAngleIcon: "code-xml",
+  BinaryIcon: "binary",
+  AlgorithmIcon: "workflow",
+  HashIcon: "hash",
+  GearIcon: "settings",
+  DatabaseIcon: "database",
+  ServerIcon: "server",
+  CloudIcon: "cloud",
+  GlobeIcon: "globe",
+  LockIcon: "lock",
+  KeyIcon: "key-round",
+  ShieldIcon: "shield",
+  NoteIcon: "sticky-note",
+  NotesIcon: "notebook-pen",
+  NotebookIcon: "notebook",
+  ArticleIcon: "newspaper",
+  BookmarkIcon: "bookmark",
+  ClipboardNoteIcon: "clipboard-list",
+  PresentationIcon: "presentation",
+  ChartIcon: "chart-pie",
+  ChartLineIcon: "chart-line",
+  CalculatorIcon: "calculator",
+  BlocksIcon: "blocks",
+  CpuIcon: "cpu",
+  GpuIcon: "microchip",
+  CircuitIcon: "circuit-board",
+  TestTubeIcon: "test-tube",
+  BugIcon: "bug",
+  ToolsIcon: "wrench",
+  LabelIcon: "tag",
+  FlagIcon: "flag",
+  MailIcon: "mail",
+  LinkIcon: "link",
+  CameraIcon: "camera",
+  BrushIcon: "brush",
+  SwatchIcon: "swatch-book",
+  ShapesIcon: "shapes",
+  MonitorIcon: "monitor",
+  KeyboardIcon: "keyboard",
+  CoinsIcon: "coins",
+  MoneyIcon: "banknote",
+  ReceiptIcon: "receipt",
+  InvoiceIcon: "file-spreadsheet",
+  StickyNoteIcon: "sticky-note",
+  CardTextIcon: "id-card",
+  BulletListIcon: "list-checks",
+  SaveIcon: "save",
+  RobotIcon: "bot",
+  SparkleIcon: "sparkles",
+  StarIcon: "star",
+  EyeIcon: "eye",
+  CalendarIcon: "calendar",
+  ClockIcon: "clock",
+  AttachmentIcon: "paperclip",
+  SendIcon: "send",
+  ArrowLeftIcon: "arrow-left",
+  FireIcon: "flame",
+  PauseIcon: "pause",
+  TrophyIcon: "trophy",
+  MapIcon: "map",
+  CompassIcon: "compass",
+  HourglassIcon: "hourglass",
+  TargetIcon: "target",
+  ChartBarIcon: "chart-column",
+  StarFilledIcon: "star",
+  MicIcon: "mic",
+};
+const lucideDir = join(root, "node_modules", "lucide-static", "icons");
+const lucideVersao = JSON.parse(readFileSync(join(root, "node_modules", "lucide-static", "package.json"), "utf8")).version;
+/** Miolo do SVG do Lucide (paths, círculos…), sem o <svg> de fora. */
+function lucide(nome) {
+  const svg = readFileSync(join(lucideDir, `${LUCIDE[nome]}.svg`), "utf8");
+  return svg.slice(svg.indexOf(">", svg.indexOf("<svg")) + 1, svg.lastIndexOf("</svg>")).replace(/\s*\n\s*/g, "").trim();
+}
+const suave = (nome) => (LUCIDE[nome] ? `, ${JSON.stringify(lucide(nome))}` : "");
+
 /** Desenhados à mão (fora do pacote): entram iguais no fim do arquivo gerado. */
-const DESENHADOS = `/** Estrela cheia: a conta principal. */
+const DESENHADOS = () => `/** Estrela cheia: a conta principal. */
 export const StarFilledIcon = makeIcon(
-  "M11 1h2v2h-2zM9 3h6v4H9zM1 7h22v4H1zM3 11h18v2H3zM5 13h14v3H5zM5 16h5v2H5zm9 0h5v2h-5zM5 18h3v2H5zm11 0h3v2h-3zM3 20h5v2H3zm13 0h5v2h-5z"
+  "M11 1h2v2h-2zM9 3h6v4H9zM1 7h22v4H1zM3 11h18v2H3zM5 13h14v3H5zM5 16h5v2H5zm9 0h5v2h-5zM5 18h3v2H5zm11 0h3v2h-3zM3 20h5v2H3zm13 0h5v2h-5z"${suave("StarFilledIcon")}, true
 );
 
 export const MicIcon = makeIcon(
-  "M10 2h4v2h2v8h-2v2h-4v-2H8V4h2zM5 9h2v3h2v2h6v-2h2V9h2v3h-2v2h-2v2H9v-2H7v-2H5zm6 7h2v4h-2zm-4 4h10v2H7z"
+  "M10 2h4v2h2v8h-2v2h-4v-2H8V4h2zM5 9h2v3h2v2h6v-2h2V9h2v3h-2v2h-2v2H9v-2H7v-2H5zm6 7h2v4h-2zm-4 4h10v2H7z"${suave("MicIcon")}
 );`;
 
 /**
@@ -175,7 +297,7 @@ function extractPath(name) {
 }
 
 const body = Object.entries(ICONS)
-  .map(([exportName, file]) => `export const ${exportName} = makeIcon(\n  "${extractPath(file)}"\n);`)
+  .map(([exportName, file]) => `export const ${exportName} = makeIcon(\n  "${extractPath(file)}"${suave(exportName)}\n);`)
   .join("\n\n");
 
 const file = `import type { SVGProps } from "react";
@@ -187,12 +309,22 @@ const file = `import type { SVGProps } from "react";
  * Ícones pixel-art de \`pixelarticons\` v${version} (MIT), inlineados: o app usa ~${
    Object.keys(ICONS).length
  } dos
- * 1036 do pacote, e nenhum runtime externo entra no bundle por causa disso.
+ * 1036 do pacote, e nenhum runtime externo entra no bundle por causa disso. No estilo "suave"
+ * (\`data-estilo\` no <html>) desenha o equivalente do \`lucide-static\` v${lucideVersao} (ISC).
  */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
 
-function makeIcon(path: string) {
+const ehSuave = () => typeof document !== "undefined" && document.documentElement.dataset.estilo === "suave";
+
+function makeIcon(path: string, suave?: string, cheio = false) {
   return function Icon({ size = 24, ...props }: IconProps) {
+    if (suave && ehSuave()) {
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+          fill={cheio ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+          strokeLinejoin="round" {...props} dangerouslySetInnerHTML={{ __html: suave }} />
+      );
+    }
     return (
       <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" {...props}>
         <path d={path} fill="currentColor" />
@@ -203,7 +335,7 @@ function makeIcon(path: string) {
 
 ${body}
 
-${DESENHADOS}
+${DESENHADOS()}
 `;
 
 writeFileSync(output, file, "utf8");

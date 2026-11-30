@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "tailwindcss";
 import autoprefixer from "autoprefixer";
+import estiloSuave from "./postcss-estilo.js";
 import { readFileSync } from "node:fs";
 
 /** Versão do app (o `npm run version:sync` mantém o package.json igual ao VERSION). */
@@ -22,7 +23,8 @@ export default defineConfig({
   },
   css: {
     postcss: {
-      plugins: [tailwindcss, autoprefixer],
+      // estiloSuave depois do Tailwind: alcança também as classes utilitárias geradas.
+      plugins: [tailwindcss, estiloSuave(), autoprefixer],
     },
   },
   clearScreen: false,

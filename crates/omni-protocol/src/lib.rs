@@ -302,6 +302,8 @@ pub struct PublishedTheme {
     #[serde(default)] pub theme: String,
     #[serde(default)] pub background: String,
     #[serde(default)] pub glass: String,
+    /// "pixel" ou "suave" (vazio = PC antigo = pixel).
+    #[serde(default)] pub estilo: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

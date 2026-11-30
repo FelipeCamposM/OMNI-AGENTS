@@ -221,6 +221,8 @@ export interface PublishedTheme {
   theme: string;
   background: string;
   glass: string;
+  /** "pixel" ou "suave": a web e o celular trocam de estilo junto com o PC. */
+  estilo: string;
 }
 
 /**

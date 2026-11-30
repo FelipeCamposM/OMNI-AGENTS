@@ -2895,7 +2895,7 @@ mod tests {
                  PublishedAgent{id:"codex".into(),label:"Codex".into(),command:"codex".into(),resume:None}],
             Some(PublishedTheme{accent:std::env::var("OMNI_FIXTURE_ACCENT").unwrap_or_else(|_|"roxo".into()),
                 theme:std::env::var("OMNI_FIXTURE_THEME").unwrap_or_else(|_|"escuro".into()),
-                background:"gradient-waves".into(),glass:"forte".into()}),
+                background:"gradient-waves".into(),glass:"forte".into(),estilo:std::env::var("OMNI_FIXTURE_ESTILO").unwrap_or_default()}),
         ).unwrap();
 
         let listener = TcpListener::bind("127.0.0.1:47329").await.unwrap();
@@ -3462,7 +3462,7 @@ quebra"}"#] {
 
     #[test] fn tema_publicado_vai_para_o_celular_e_desktop_antigo_nao_apaga() {
         let (_dir,state) = fixture();
-        let tema = PublishedTheme{accent:"roxo".into(),theme:"claro".into(),background:"pixel-grid".into(),glass:"forte".into()};
+        let tema = PublishedTheme{accent:"roxo".into(),theme:"claro".into(),background:"pixel-grid".into(),glass:"forte".into(),estilo:"suave".into()};
         publish(&state,vec![],vec![],Some(tema.clone())).unwrap();
         publish(&state,vec![],vec![],None).unwrap();
         assert_eq!(state.mobile.workspace.lock().unwrap().theme.as_ref(),Some(&tema));

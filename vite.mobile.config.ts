@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "tailwindcss";
 import autoprefixer from "autoprefixer";
+import estiloSuave from "./postcss-estilo.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -56,7 +57,7 @@ export default defineConfig({
   plugins: [react(), iconesDoApp()],
   // Igual ao vite.config.ts: sem isto o cabeçalho da web lança ReferenceError e a página fica preta.
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(resolve("package.json"), "utf8")).version) },
-  css: { postcss: { plugins: [tailwindcss({ config: resolve("tailwind.config.ts") }), autoprefixer()] } },
+  css: { postcss: { plugins: [tailwindcss({ config: resolve("tailwind.config.ts") }), estiloSuave(), autoprefixer()] } },
   resolve: { alias: { "/src": resolve("src") } },
   build: {
     outDir: "../dist-mobile",

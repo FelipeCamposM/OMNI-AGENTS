@@ -6,7 +6,11 @@ export interface TemaPublicado {
   theme?: string;
   background?: string;
   glass?: string;
+  estilo?: string;
 }
+
+/** "suave" ou "pixel" (padrão, e o que vale para PC antigo que não publica estilo). */
+export const estiloDoTema = (tema: TemaPublicado | null) => (tema?.estilo === "suave" ? "suave" : "pixel");
 
 const CHAVE = "omni-tema";
 
@@ -38,6 +42,17 @@ export function guardarTema(tema: TemaPublicado) {
  */
 export function aplicarTema(tema: TemaPublicado | null): () => void {
   const root = document.documentElement;
+  // Estilo troca componentes e ícones inteiros: como no PC, recarrega. O `main` já aplica o guardado
+  // antes do 1º quadro, e o tema novo foi guardado antes de chegar aqui, então não entra em laço.
+  const estilo = estiloDoTema(tema);
+  if (root.dataset.estilo !== estilo) {
+    const anterior = root.dataset.estilo;
+    root.dataset.estilo = estilo;
+    if (anterior) {
+      window.location.reload();
+      return () => {};
+    }
+  }
   root.dataset.bg = FUNDOS_CSS.has(tema?.background ?? "") ? tema!.background! : "pixel-grid";
   root.dataset.glass = RELEVOS.has(tema?.glass ?? "") ? tema!.glass! : "forte";
 
