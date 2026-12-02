@@ -789,3 +789,5 @@ do Histórico dele (a nossa reusa a conversa existente).
   --draft`. `aguardar` só confere o rascunho. Antes: ~27 min no GitHub, com o cache preso à tag (nunca reaproveitado)
   e o engine com `-j 1`. Engine em release agora usa todos os núcleos; com o app de dev aberto o sidecar em uso é
   renomeado (`*.antigo`) em vez de derrubar o engine de dev. Quem instalou pelo MSI cai no `windows-x86_64` (NSIS).
+- [x] **v0.7.20 publicada** (2026-12-02), a primeira compilada no PC e só Windows: `publicar` levou ~9 min
+  (build + commit/tag/rascunho), contra ~27 min no GitHub. latest.json público responde 0.7.20.
