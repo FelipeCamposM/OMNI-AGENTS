@@ -1,7 +1,7 @@
 {
   "id": "release",
   "nome": "Release do OMNI AGENTS",
-  "descricao": "Sobe a versão e escreve as novidades, valida como o CI (corrigindo em loop até 3 vezes), pede sua aprovação, faz commit, push e tag, espera o build do GitHub, libera a atualização para todo mundo e registra no roadmap.",
+  "descricao": "Sobe a versão e escreve as novidades, valida como o CI (corrigindo em loop até 3 vezes), pede sua aprovação, compila o instalador do Windows neste PC, faz commit, push, tag e o rascunho do release, libera a atualização para todo mundo e registra no roadmap.",
   "na_pasta_do_projeto": true,
   "nos": [
     { "id": "entrada", "tipo": "entrada", "titulo": "Versão e novidades", "x": 0, "y": 160 },
@@ -12,10 +12,10 @@
     { "id": "corrigir", "tipo": "agente", "titulo": "Corrigir o que falhou", "agente": "dev", "x": 600, "y": 420,
       "config": { "prompt": "A validação da release do OMNI AGENTS falhou. Corrija a CAUSA (código, teste desatualizado, versão fora de sincronia, changelog faltando) — nunca desligue, pule ou apague um teste para passar. Não faça commit, push nem tag.\n\n## Pedido da release\n{{entrada}}\n\n## Saída da validação (o fim tem o erro)\n{{anterior}}" } },
     { "id": "aprovar", "tipo": "aprovacao", "titulo": "Publicar?", "x": 900, "y": 60,
-      "config": { "pergunta": "A validação passou. Publicar? Isso faz commit de TUDO que está na pasta do projeto, push na main, cria a tag e dispara o build da release no GitHub." } },
-    { "id": "publicar", "tipo": "comando", "titulo": "Commit, push e tag", "x": 1200, "y": 60,
+      "config": { "pergunta": "A validação passou. Publicar? Isso faz commit de TUDO que está na pasta do projeto, push na main, cria a tag e sobe o instalador do Windows (compilado neste PC, alguns minutos) num rascunho do release." } },
+    { "id": "publicar", "tipo": "comando", "titulo": "Build no PC, commit, push e tag", "x": 1200, "y": 60,
       "config": { "comando": "node scripts/release.mjs publicar", "max_voltas": 1 } },
-    { "id": "build", "tipo": "comando", "titulo": "Build no GitHub", "x": 1500, "y": 60,
+    { "id": "build", "tipo": "comando", "titulo": "Conferir rascunho", "x": 1500, "y": 60,
       "config": { "comando": "node scripts/release.mjs aguardar", "max_voltas": 1 } },
     { "id": "liberar-ok", "tipo": "aprovacao", "titulo": "Liberar para todos?", "x": 1800, "y": 60,
       "config": { "pergunta": "O build terminou e a release está em rascunho no GitHub. Liberar a atualização para todo mundo?" } },

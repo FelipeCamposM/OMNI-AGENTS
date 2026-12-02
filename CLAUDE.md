@@ -42,7 +42,8 @@ npx vitest run src/test/X.test.tsx
 
 Fonte da versão: `VERSION` → `npm run version:sync`. Novidades em `src/lib/changelog.ts`, em linguagem de usuário
 (um teste reprova jargão). Depois, passo a passo com `node scripts/release.mjs validar | publicar | aguardar |
-liberar | registrar` (o build assinado roda no GitHub Actions, `release.yml`, com os secrets de assinatura).
+liberar | registrar`. Hoje só Windows, compilado e assinado **neste PC** dentro do `publicar` (precisa de
+`TAURI_SIGNING_PRIVATE_KEY[_PASSWORD]` no ambiente); o `release.yml` (Mac/Linux) está pausado, só manual.
 
 - **Publicar exige pedido explícito do usuário a cada vez.**
 - `publicar` faz `git add -A`: com outra sessão mexendo no projeto, o trabalho dela vai junto. Confira o

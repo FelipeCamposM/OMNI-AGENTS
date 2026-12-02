@@ -3,7 +3,7 @@ import { Button } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 import { Select } from "../components/ui/Select";
 import { AgentIcon } from "../components/ui/AgentIcon";
-import { CopyIcon, SendIcon } from "../components/ui/PixelIcon";
+import { CopyIcon, RobotIcon } from "../components/ui/PixelIcon";
 import { request, type Projects } from "./api";
 
 const rota = (id: string) => `/conversas/${encodeURIComponent(id)}/exportar`;
@@ -66,7 +66,7 @@ export function ExportarConversa({ conversaId, provider, abrir }: {
     <>
       <button type="button" className="composer-botao" title="Exportar para outro agente" aria-label="Exportar para outro agente"
         onClick={() => setAberto(true)}>
-        <SendIcon aria-hidden className="h-4 w-4" />
+        <RobotIcon aria-hidden className="h-4 w-4" />
       </button>
       {aberto && (
         <Modal titulo="Exportar para outro agente" largura="sm" onFechar={fechar}>

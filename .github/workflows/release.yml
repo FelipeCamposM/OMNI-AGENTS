@@ -10,9 +10,12 @@
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  senha da chave
 name: Release
 
+# PAUSADO: a release agora sai só para Windows, compilada no PC (`node scripts/release.mjs publicar`).
+# Mac e Linux voltam reativando o gatilho por tag abaixo (e o latest.json passa a juntar as plataformas).
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+#  push:
+#    tags: ["v*"]
 
 jobs:
   build:

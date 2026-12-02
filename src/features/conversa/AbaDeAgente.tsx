@@ -44,6 +44,11 @@ export function AbaDeAgente({
   const provider = useSessionProvider(sessionId ?? undefined);
   const conversa = agentView === "conversa" && sessionId !== null && temConversa(provider);
   const chatNaTela = conversa && !verTerminal;
+  // Aberta uma vez, a conversa fica montada (só some): voltar do terminal não recarrega, não pisca
+  // "Abrindo a conversa…" e não perde a rolagem. A troca vira um fade cruzado (`.aba-camada`).
+  const [chatMontado, setChatMontado] = useState(false);
+  useEffect(() => { if (chatNaTela) setChatMontado(true); }, [chatNaTela]);
+  useEffect(() => setChatMontado(false), [sessionId]);
 
   return (
     <div className="relative flex h-full flex-col">
@@ -56,10 +61,12 @@ export function AbaDeAgente({
       {/* `invisible`, não desmontado nem `display: none`: o xterm continua com tamanho de verdade
           (a PTY não encolhe) e o failover segue rodando — mas nada dele aparece por trás da
           conversa, e elemento invisível não recebe foco, então nenhuma tecla cai no terminal. */}
-      <div className={`min-h-0 flex-1${chatNaTela ? " invisible" : ""}`} aria-hidden={chatNaTela || undefined}>
+      <div className={`aba-camada aba-camada-terminal min-h-0 flex-1${chatNaTela ? " invisible" : ""}`} aria-hidden={chatNaTela || undefined}>
         {children}
       </div>
-      {chatNaTela && <ChatDaSessao sessionId={sessionId} onVerTerminal={() => setVerTerminal(true)} />}
+      {conversa && (chatNaTela || chatMontado) && (
+        <ChatDaSessao sessionId={sessionId} oculta={!chatNaTela} onVerTerminal={() => setVerTerminal(true)} />
+      )}
     </div>
   );
 }
@@ -199,7 +206,7 @@ function useSoltarArquivos(area: React.RefObject<HTMLDivElement | null>) {
   }, [area]);
 }
 
-function ChatDaSessao({ sessionId, onVerTerminal }: { sessionId: string; onVerTerminal: () => void }) {
+function ChatDaSessao({ sessionId, oculta = false, onVerTerminal }: { sessionId: string; oculta?: boolean; onVerTerminal: () => void }) {
   const [conversa, setConversa] = useState<Conversation | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   /** Pasta da sessão (projeto ou worktree): é dela a branch mostrada no topo. */
@@ -256,7 +263,9 @@ function ChatDaSessao({ sessionId, onVerTerminal }: { sessionId: string; onVerTe
   }, [carregar]);
 
   return (
-    <div ref={area} className="aba-conversa-tela absolute inset-0 z-20 flex flex-col bg-bg-surface">
+    // `invisible` (e não desmontar): a guarda do colar em `MobileApp` ignora conversa dentro de `.invisible`.
+    <div ref={area} aria-hidden={oculta || undefined}
+      className={`aba-camada aba-conversa-tela absolute inset-0 z-20 flex flex-col bg-bg-surface${oculta ? " invisible" : ""}`}>
       <div className="aba-agente-topo">
         <AbasDoAgente vendo="conversa" onTrocar={(aba) => { if (aba === "terminal") onVerTerminal(); }} />
         {pasta && <ProjetoDaConversa pasta={pasta} />}

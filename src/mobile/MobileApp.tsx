@@ -599,6 +599,9 @@ export function ConversationDetail({ conversation: daLista, refresh, abrirConver
 
   const trabalhando = conversation.state === "working";
   const ativo = trabalhando || enviado !== null;
+  // Modo mais recente para o laço de `trocarModo`, que espera a confirmação entre renders.
+  const modoAtual = useRef(conversation.mode);
+  modoAtual.current = conversation.mode;
   if (ativo && trabalhandoDesde.current === null) trabalhandoDesde.current = enviado?.em ?? Date.now();
   if (!ativo) trabalhandoDesde.current = null;
 
@@ -931,7 +934,17 @@ export function ConversationDetail({ conversation: daLista, refresh, abrirConver
   async function trocarModo(alvo: "plan" | "auto") {
     if (!conversation.capabilities?.prompt || busy) return;
     setBusy(true); setError(null); setFalhaEnvio(null);
-    try { await post("modo", { modo: alvo }); await Promise.all([ler(), refresh()]); }
+    try {
+      await post("modo", { modo: alvo });
+      // O engine só enfileira (202) e a resposta volta antes de o terminal trocar. Relendo uma vez só,
+      // o botão voltava ao modo antigo e o clique parecia perdido (era preciso clicar de novo). Relê
+      // até a tela confirmar o modo, por até ~6 s.
+      for (let tentativa = 0; tentativa < 12; tentativa++) {
+        await Promise.all([ler(), refresh()]);
+        if (modoAtual.current === alvo) break;
+        await new Promise((pronto) => window.setTimeout(pronto, 500));
+      }
+    }
     catch (reason) { falhou(reason); }
     finally { setBusy(false); }
   }

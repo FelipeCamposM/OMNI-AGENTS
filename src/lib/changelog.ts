@@ -14,6 +14,22 @@ export interface EntradaChangelog {
 
 export const CHANGELOG: EntradaChangelog[] = [
   {
+    version: "0.7.20",
+    date: "2026-12-02",
+    changes: [
+      "Novo: a barra lateral recolhe para uma faixa só com ícones, pelo botão de seta no topo ou com Ctrl+B. Ela abre e fecha com animação.",
+      "No estilo Suave, o campo de mensagem foi redesenhado e o contexto da conversa virou um anel que enche e fica amarelo e depois vermelho conforme a conversa cresce.",
+      "No estilo Suave, sua mensagem virou um balão preenchido com texto branco, e as barras de rolagem ficaram finas e sem as setinhas.",
+      "No estilo Suave, os botões da janela, das abas e dos painéis, as abas Conversa e Terminal, os seletores, os interruptores e os menus da lateral e das Configurações ganharam o visual novo.",
+      "Plano e Auto agora parecem botões e trocam no primeiro clique.",
+      "O botão de mandar a conversa para outro agente ganhou um ícone próprio, diferente do de enviar mensagem.",
+      "Corrigido: o campo de mensagem sumia ao abrir o clipe para anexar um arquivo.",
+      "Corrigido: o cartão crescia o arredondamento ao passar o mouse.",
+      "Corrigido: arrastar projetos na lateral ficava travado.",
+      "Por enquanto as atualizações saem só para Windows, e mais rápido.",
+    ],
+  },
+  {
     version: "0.7.19",
     date: "2026-11-30",
     changes: [

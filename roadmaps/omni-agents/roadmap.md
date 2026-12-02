@@ -706,3 +706,86 @@ do Histórico dele (a nossa reusa a conversa existente).
 - [x] Publicada e liberada como latest (Windows, Mac e Linux): estilo Suave (Pixel | Suave), web/celular seguindo
   o PC, conversa e botões refinados no Suave. CI (`ci.yml`) também fixado no Rust 1.99.1: o stable quebrava o
   `tauri-build` no macOS (PermissionDenied), mesma causa já resolvida no release.yml.
+
+### Lateral: arrastar projetos e recolher (2026-11-30, sem release)
+
+- [x] Arrastar projetos: a cópia que segue o ponteiro herdava a animação de entrada do `.lateral-item` (`transform` com
+  fill `both`) e ficava presa no canto; a linha de inserção usava o `::after` do reflexo (transladado e cortado pelo
+  overflow). Regras próprias no `index.css` (+ `estiloSuave.css` não corta o item com `data-soltar`).
+- [x] Recolher a lateral: botão de seta na fileira de abas e atalho configurável `toggleSidebar` (Ctrl+B). Recolhida,
+  vira faixa de 44px com os ícones das abas (clicar abre na aba). Salvo em `omni-lateral-recolhida`. Com foco no
+  terminal o atalho não dispara (Ctrl+B é da CLI). Teste em `Sidebar.test.tsx`.
+- [x] Faixa recolhida refeita (classes `.lateral-trilho*`): reusar `.lateral-aba` (`flex: 1`) esticava os botões na
+  altura toda. Agora 48px, botões quadrados de 36px agrupados no topo, divisor sob a seta e ativo com fundo de destaque
+  + barrinha à esquerda (dentro do botão, senão a borda pixel corta).
+- [x] Suave: avatar do GitHub no rodapé redondo por inteiro (moldura, foto e ponto de status); antes só a moldura
+  arredondava e a foto vazava nas quinas.
+- [x] Animação de abrir/recolher a lateral (GSAP, 260ms `power3.inOut`): anima a largura entre 48px e a largura salva;
+  durante a animação `.lateral-animando` corta o conteúdo com a largura final (sem quebrar linha) e ele surge com fade.
+  Faixa alinhada à esquerda para os ícones ficarem parados. Sem animação com movimento desligado/reduzido.
+- [x] Suave, restos do pixel (`estiloSuave.css`): abas dos painéis em pílula (ativa tingida da cor, × redondo),
+  "+"/dividir em botões de 28px arredondados; Novo agente com selo redondo com check, chão da cena em linha de luz
+  (sem listras) e sombra em elipse; chaves liga/desliga (`ext-chave`, `kb-chave`) em pílula com bolinha redonda e
+  trilho ligado em degradê. Contraste: texto apagado ~2,4:1 → ~4,7:1, secundário ~8:1, bordas um pouco mais
+  visíveis (escuro e claro separados). Tooltip nativo (`title`) segue quadrado: é do sistema.
+- [x] Plugin `postcss-estilo.js`: regra só de estado (`:hover/:focus/:active`) não ganha raio próprio. O hover dos cards
+  do Novo agente tinha sombra dura maior (`0 6px 0` → lg) e trocava o canto 12px → 18px ao passar o mouse. Teste em
+  `estiloSuave.test.ts`. Vale para o app todo (outros hovers com sombra maior tinham o mesmo efeito).
+- [x] Suave: Select refeito — aberto com anel fino (sem halo grosso), lista em cartão sólido com sombra, opções em
+  pílula (hover neutro, escolhida tingida da cor, sem a barrinha quadrada), texto 13/11px.
+- [x] Suave: Select refeito de novo (pedido "continua feio"): gatilho em vidro claro 40px, aberto só acende a linha
+  (sem anel/halo do foco), seta na cor; lista em cartão com fio de luz e sombra funda; check à direita (antes ocupava
+  coluna vazia à esquerda), opção marcada tingida leve, hover neutro, nome 13,5px semibold.
+- [x] Conversa | Terminal: a conversa era desmontada ao ir pro terminal e remontada ao voltar (recarregava, piscava
+  "Abrindo a conversa…", perdia a rolagem). Agora fica montada após a 1ª vez, só `invisible` (a guarda do colar em
+  `MobileApp` já ignora `.invisible`), e a troca é fade cruzado (`.aba-camada` em `web.css`; o terminal só some depois
+  da conversa aparecer). No Suave o par vira controle segmentado com a pílula da cor deslizando (`@starting-style` na
+  cópia recém-montada; testado no Edge: 0→100% em ~280ms com mola leve).
+- [x] Suave: campo de mensagem refeito (`estiloSuave.css`, vale desktop/web/celular). Sem cantoneiras pixel nem a linha
+  de luz que vazava; cartão de vidro 22px (reforço `form.composer.composer`: o plugin dava 12px mais específico), anel
+  em gradiente cônico girando no foco (`@property --cz-ang` + máscara) que fica verde e mais rápido com o agente
+  trabalhando, halo embaixo. Chips em pílula de 30px (o Select novo de 40px tinha inchado os chips), Plano|Auto em
+  pílula, anexar/mic/renomear/exportar redondos, Enviar circular em degradê. Anel parado com movimento desligado.
+- [x] Suave, lateral: fileira de seções do topo em trilho de pílula, com o marcador (que o GSAP já deslizava) virando
+  a pílula da ativa; títulos de seção sem o fio laranja; rodapé (Fluxos…Configurações) num cartão, itens em pílula com
+  ícone num quadradinho próprio (hover tinge, ativo em degradê da cor com ícone preenchido). Ganchos novos no
+  `Sidebar.tsx`: `lateral-rodape`, `lateral-nav`, `lateral-nav-icone`.
+- [x] Suave, campo de mensagem (2ª demão): conta|modelo|esforço numa cápsula segmentada (seletores por irmão, sem TSX),
+  divisória em degradê, aurora lenta no fundo durante o foco, cursor e seleção na cor, barra de contexto em degradê
+  com brilho (esquenta em médio/alto), Enviar com pulso quando dá para enviar e ícone que inclina no hover; reforço
+  `button.composer-enviar.composer-enviar` (o plugin deixava o Enviar quadrado). Movimento desligado para tudo.
+- [x] Suave, campo de mensagem em 3 faixas (só CSS: `.composer-rodape { display: contents }` + `order`): ajustes no topo
+  (contexto, cápsula conta|modelo|esforço, renomear/exportar à direita) com divisória, texto no meio, e embaixo
+  anexar/microfone à esquerda e Plano|Auto + Parar + Enviar à direita. Antes a barra única quebrava em 2 linhas com o
+  grupo da direita solto. Em 660px cabe numa linha, inclusive com o Parar.
+- [x] Plano/Auto pedia dois cliques: a rota `modo` só enfileira (202) e a página relia uma vez antes de o terminal
+  trocar, apagando o "pedido" → botão voltava ao modo antigo. `trocarModo` agora relê até a tela confirmar (~6 s).
+  Suave: Plano|Auto virou controle de dois botões (ativo em degradê, hover, clique afunda). Exportar para outro
+  agente ganhou `RobotIcon` (usava o mesmo ícone do Enviar).
+- [ ] Parar logo depois de enviar deixa o prompt preso no campo da CLI (precisa apagar à mão). `interromper` (mobile.rs)
+  só limpa com Ctrl+U se `sobra_no_campo` reconhecer a tela; falta a tela real da interrupção no acervo para saber qual
+  condição falha (capturar com a sonda ou print do terminal no momento).
+- [x] Suave: barras de rolagem em pílula fina neutra, sem as setinhas do Windows (com `scrollbar-width/color` o
+  WebView2 novo desenha a barra nativa e ignora `::-webkit-*`; no Suave as duas viram `auto !important`). Sua
+  mensagem virou balão preenchido em degradê da cor com texto branco. Glifos de janela/painel (`PixelGlyph.tsx`:
+  minimizar, maximizar, restaurar, fechar, +, dividir, grade, expandir/recolher) viram traço vetorial arredondado no
+  Suave (lê `data-estilo` na renderização; trocar de estilo recarrega a janela).
+- [x] Suave: chip de contexto do campo de mensagem virou medidor em anel (SVG `pathLength=100`) + porcentagem + "66k /
+  400k"; cor da conta → amarelo (≥60%) → vermelho (≥85%, chip tingido). Elemento novo `.m-contexto-medidor` em
+  `AjustesDaConversa.tsx`, escondido no pixel (`mobile.css`), que segue com texto + barra.
+- [x] Suave: item escolhido com um desenho só — menu das Configurações e fileira de abas do topo da lateral seguem o
+  rodapé da lateral (`.lateral-nav`): degradê leve + fio da cor, ícone num quadradinho que fica preenchido em degradê
+  com ícone branco; sem barrinha lateral nem brilho em volta. Na fileira do topo, o marcador que desliza virou o
+  quadradinho preenchido.
+- [x] Campo de mensagem sumia ao abrir o anexo (clipe) no Suave: o `:focus-within` trocava a `animation` do cartão
+  (aurora no lugar da entrada `cz-entra`); sem foco a entrada (opacidade 0, `backwards`) recomeçava, e com o diálogo do
+  Windows aberto `:root[data-foco="fora"] *` pausa todas as animações → congelava invisível. Agora a lista de animações
+  é fixa (`cz-entra, cz-aurora paused`) e o foco só muda o `play-state`. Armadilha: nunca trocar `animation` de
+  elemento com entrada `backwards` por estado (foco/hover) — com a janela fora de foco ela congela no 1º quadro.
+- [x] Release só para Windows, compilada no PC (Mac/Linux pausados; voltam reativando a tag no `release.yml`, hoje só
+  `workflow_dispatch`). `release.mjs publicar` agora: build do engine em release + `tauri build --bundles nsis`,
+  confere que a assinatura usa a mesma chave do `updater.pubkey`, monta `installers/v<versão>/` (nome com ponto, como
+  o GitHub sobe) com `latest.json` (`windows-x86_64` e `-nsis`), e só então commit/push/tag + `gh release create
+  --draft`. `aguardar` só confere o rascunho. Antes: ~27 min no GitHub, com o cache preso à tag (nunca reaproveitado)
+  e o engine com `-j 1`. Engine em release agora usa todos os núcleos; com o app de dev aberto o sidecar em uso é
+  renomeado (`*.antigo`) em vez de derrubar o engine de dev. Quem instalou pelo MSI cai no `windows-x86_64` (NSIS).

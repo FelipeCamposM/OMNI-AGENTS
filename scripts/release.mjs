@@ -4,8 +4,12 @@
  * "Release do OMNI AGENTS" (`.omni/fluxos/release.json`), mas também servem na mão.
  *
  *   node scripts/release.mjs validar     versão sincronizada, changelog da versão, tag livre, os testes do CI
- *   node scripts/release.mjs publicar    commit de tudo, push da main, tag v<VERSION> e push da tag (dispara o release.yml)
- *   node scripts/release.mjs aguardar    espera o build do release.yml terminar; falha se o build falhar
+ *   node scripts/release.mjs publicar    build do instalador do Windows NESTE PC (assinado), commit de tudo, push
+ *                                        da main, tag e rascunho do release com o instalador e o latest.json
+ *   node scripts/release.mjs aguardar    confere que o rascunho tem o instalador e o latest.json
+ *
+ * Só Windows por enquanto: Mac e Linux saíram (o build no GitHub levava ~27 min). O `release.yml`
+ * continua no repo para quando voltarem, mas só roda se disparado à mão.
  *   node scripts/release.mjs liberar     tira do rascunho, marca como latest e confere o latest.json público
  *   node scripts/release.mjs registrar   commit + push do roadmap
  *
@@ -13,7 +17,7 @@
  * (ver CLAUDE.md, "Dois tipos de Release").
  */
 import { execSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,6 +42,43 @@ const ler = (comando) => execSync(comando, { cwd: RAIZ, encoding: "utf8", stdio:
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Id da chave (8 bytes) de uma assinatura ou chave pública minisign, que o Tauri guarda em base64. */
+const idDaChave = (b64) => Buffer.from(Buffer.from(b64.trim(), "base64").toString("utf8").split("\n")[1], "base64").subarray(2, 10).toString("hex");
+
+/** Instalador NSIS assinado, gerado neste PC. Devolve os arquivos prontos para subir ao release. */
+function construirWindows() {
+  if (process.platform !== "win32") falhar("o instalador sai do Windows: rode a release no PC com Windows");
+  if (!process.env.TAURI_SIGNING_PRIVATE_KEY || !process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD) {
+    falhar("faltam TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD no ambiente (chave ~/.tauri/omni-agents.key)");
+  }
+  rodar("node scripts/build-engine.mjs --release");
+  rodar("npx tauri build --bundles nsis");
+  const nsis = join(RAIZ, "target", "release", "bundle", "nsis");
+  const nome = `OMNI AGENTS_${versao}_x64-setup.exe`;
+  if (!existsSync(join(nsis, nome)) || !existsSync(join(nsis, `${nome}.sig`))) falhar(`o build não gerou ${nome} e a assinatura em ${nsis}`);
+  const assinatura = readFileSync(join(nsis, `${nome}.sig`), "utf8").trim();
+  // Assinado com outra chave = o updater de todo mundo recusa a atualização. Confere antes de subir.
+  const publica = JSON.parse(readFileSync(join(RAIZ, "src-tauri", "tauri.conf.json"), "utf8")).plugins.updater.pubkey;
+  if (idDaChave(assinatura) !== idDaChave(publica)) falhar("o instalador foi assinado com uma chave diferente da do app (tauri.conf.json → updater.pubkey)");
+
+  // O GitHub troca o espaço do nome por ponto; subir já com o nome final mantém o link do latest.json certo.
+  const pasta = join(RAIZ, "installers", tag);
+  rmSync(pasta, { recursive: true, force: true });
+  mkdirSync(pasta, { recursive: true });
+  const final = nome.replace(/ /g, ".");
+  copyFileSync(join(nsis, nome), join(pasta, final));
+  copyFileSync(join(nsis, `${nome}.sig`), join(pasta, `${final}.sig`));
+  const repo = ler("gh repo view --json nameWithOwner -q .nameWithOwner");
+  const plataforma = { signature: assinatura, url: `https://github.com/${repo}/releases/download/${tag}/${final}` };
+  writeFileSync(join(pasta, "latest.json"), JSON.stringify({
+    version: versao,
+    notes: "Instalador para Windows. Veja as novidades dentro do app.",
+    pub_date: new Date().toISOString(),
+    platforms: { "windows-x86_64": plataforma, "windows-x86_64-nsis": plataforma },
+  }, null, 2));
+  return [final, `${final}.sig`, "latest.json"].map((f) => `"${join(pasta, f)}"`).join(" ");
+}
+
 if (!/^\d+\.\d+\.\d+$/.test(versao)) falhar(`VERSION "${versao}" não é x.y.z`);
 
 const passos = {
@@ -58,25 +99,24 @@ const passos = {
   publicar() {
     const ramo = ler("git rev-parse --abbrev-ref HEAD");
     if (ramo !== "main") falhar(`a release sai da main, e a pasta está em "${ramo}"`);
+    // Build antes do commit: se falhar, nada foi publicado e a tag continua livre.
+    const arquivos = construirWindows();
     rodar("git add -A");
     if (ler("git diff --cached --name-only")) rodar(`git commit -m "release: versao ${versao}"`);
     rodar("git push origin main");
     rodar(`git tag ${tag}`);
     rodar(`git push origin ${tag}`);
-    console.log(`\n✓ ${tag} enviada — o GitHub Actions começou o build (release.yml)`);
+    rodar(`gh release create ${tag} ${arquivos} --draft --title "OMNI AGENTS ${tag}" --notes "Instalador para Windows. Veja as novidades dentro do app."`);
+    console.log(`\n✓ ${tag} enviada, com o rascunho do release e o instalador do Windows`);
   },
 
-  async aguardar() {
-    let id = "";
-    // O run aparece alguns segundos depois do push da tag.
-    for (let i = 0; i < 24 && !id; i++) {
-      id = ler(`gh run list --workflow release.yml --branch ${tag} --limit 1 --json databaseId --jq ".[0].databaseId"`);
-      if (!id) await esperar(5000);
+  aguardar() {
+    // O build agora roda no `publicar`, neste PC; aqui só confere o rascunho antes de liberar.
+    const nomes = ler(`gh release view ${tag} --json assets --jq ".assets[].name"`).split(/\r?\n/);
+    for (const falta of ["latest.json", `OMNI.AGENTS_${versao}_x64-setup.exe`, `OMNI.AGENTS_${versao}_x64-setup.exe.sig`]) {
+      if (!nomes.includes(falta)) falhar(`o rascunho da ${tag} está sem ${falta}`);
     }
-    if (!id) falhar(`nenhum build do release.yml para ${tag} apareceu em 2 minutos`);
-    console.log(`Build ${id} (Windows, macOS e Linux) — costuma levar 20 a 30 minutos.`);
-    rodar(`gh run watch ${id} --exit-status --interval 30`);
-    console.log(`\n✓ build terminou: rascunho da ${tag} pronto no GitHub`);
+    console.log(`\n✓ rascunho da ${tag} pronto no GitHub (instalador do Windows + latest.json)`);
   },
 
   async liberar() {

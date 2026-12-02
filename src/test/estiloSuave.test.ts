@@ -49,3 +49,11 @@ describe("plugin: cantos retos e marcadores", () => {
     expect(css).not.toContain('suave"] .g');
   });
 });
+
+describe("plugin: estados não trocam o canto", () => {
+  it("hover com sombra maior não ganha raio próprio (o cartão não incha)", async () => {
+    const css = await processar(".a{border:2px solid red}.a:hover{box-shadow:0 6px 0 #000}");
+    expect(css).toContain(':root[data-estilo="suave"] .a{border-radius:var(--raio-suave)}');
+    expect(css).not.toContain('suave"] .a:hover');
+  });
+});

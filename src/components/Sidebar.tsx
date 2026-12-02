@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   BookIcon,
   ChatIcon,
   CircuitIcon,
@@ -24,7 +25,7 @@ import gsap from "gsap";
 import { ProjectPicker } from "../features/projects/ProjectPicker";
 import { EditableLabel } from "./ui/EditableLabel";
 import { listProfiles, renameSession } from "../features/terminal/terminalService";
-import { deslizarAba, moverIndicador, useStagger } from "../lib/motion";
+import { deslizarAba, motionOn, moverIndicador, useStagger } from "../lib/motion";
 import { AgentIcon } from "./ui/AgentIcon";
 import type { SettingsSection } from "../hooks/useNotifications";
 import type { KanbanState } from "../types/kanban";
@@ -33,6 +34,7 @@ import type { TerminalSession } from "../features/terminal/terminalService";
 import type { AttentionItem } from "../features/terminal/useAttention";
 import { WorkspaceList } from "./WorkspaceList";
 import { arrastarParaOrdenar } from "../lib/ordenarArrastando";
+import { matchesShortcut, shortcutFor } from "../lib/shortcuts";
 import { AttentionPanel } from "./AttentionPanel";
 import { FileTree } from "./FileTree";
 import { GitPanel } from "./GitPanel";
@@ -76,6 +78,7 @@ function lerOrdemDasAbas(): Aba[] {
 /** Largura da lateral em px: arrastável pela borda direita, com teto para não engolir os painéis. */
 const LARGURA = { min: 224, padrao: 256, max: 440 } as const;
 const CHAVE_LARGURA = "omni-lateral-largura";
+const CHAVE_RECOLHIDA = "omni-lateral-recolhida";
 const limitarLargura = (valor: number) => Math.round(Math.min(LARGURA.max, Math.max(LARGURA.min, valor)));
 function lerLargura(): number {
   try {
@@ -275,9 +278,70 @@ export function Sidebar({
     document.body.classList.add("redimensionando-lateral");
   }
 
+  // Recolher (botão ou atalho, Ctrl+B por padrão): sobra uma faixa com os ícones das abas. Com o foco
+  // no terminal o atalho não dispara: Ctrl+B é da CLI (no Claude Code, mandar para segundo plano).
+  const [recolhida, setRecolhida] = useState(() => { try { return localStorage.getItem(CHAVE_RECOLHIDA) === "1"; } catch { return false; } });
+  useEffect(() => {
+    try { localStorage.setItem(CHAVE_RECOLHIDA, recolhida ? "1" : "0"); } catch { /* sem armazenamento: vale só agora */ }
+  }, [recolhida]);
+  useEffect(() => {
+    function onKeyDown(evento: KeyboardEvent) {
+      if (!matchesShortcut(evento, "toggleSidebar")) return;
+      if (document.activeElement?.closest('[data-omni-context="terminal"]')) return;
+      evento.preventDefault();
+      setRecolhida((atual) => !atual);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+  const dicaRecolher = `(${shortcutFor("toggleSidebar")})`;
+  // Abrir/recolher anima a largura entre a faixa (48px) e a largura salva; o conteúdo mantém a largura
+  // final (`.lateral-animando`) e vai sendo revelado/cortado, sem quebrar linha no meio do caminho.
+  const asideRef = useRef<HTMLElement>(null);
+  const primeiraVez = useRef(true);
+  useLayoutEffect(() => {
+    if (primeiraVez.current) { primeiraVez.current = false; return; }
+    const el = asideRef.current;
+    if (!el || !motionOn()) return;
+    const faixa = 48;
+    el.classList.add("lateral-animando");
+    el.style.setProperty("--lateral-largura", `${largura}px`);
+    const tween = gsap.fromTo(el, { width: recolhida ? largura : faixa }, {
+      width: recolhida ? faixa : largura, duration: 0.26, ease: "power3.inOut",
+      onComplete: () => { el.classList.remove("lateral-animando"); if (recolhida) gsap.set(el, { clearProps: "width" }); },
+    });
+    const conteudo = gsap.fromTo(el.children, { opacity: 0 }, { opacity: 1, duration: 0.2, delay: 0.08, clearProps: "opacity" });
+    return () => { tween.kill(); conteudo.kill(); el.classList.remove("lateral-animando"); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só anima na troca, não ao arrastar a borda
+  }, [recolhida]);
+
+  if (recolhida) {
+    return (
+      <aside ref={asideRef} aria-label="Barra lateral recolhida" className="lateral-trilho glass glass-strong rounded-none border-y-0 border-l-0">
+        <button type="button" className="lateral-trilho-botao" aria-label="Mostrar barra lateral"
+          title={`Mostrar barra lateral ${dicaRecolher}`} onClick={() => setRecolhida(false)}>
+          <ArrowLeftIcon className="h-4 w-4 rotate-180" aria-hidden />
+        </button>
+        <span aria-hidden className="lateral-trilho-divisor" />
+        {ordemAbas.map((id) => {
+          const { rotulo, icone: Icone } = ABAS[id];
+          const avisos = id === "geral" ? attention.length : 0;
+          return (
+            <button key={id} type="button" aria-label={rotulo} title={rotulo}
+              onClick={() => { trocarAba(id); setRecolhida(false); }}
+              className={`lateral-trilho-botao${aba === id ? " is-ativa" : ""}`}>
+              <Icone className="h-4 w-4" aria-hidden />
+              {avisos > 0 && <span aria-hidden className="lateral-aba-contagem">{avisos > 9 ? "9+" : avisos}</span>}
+            </button>
+          );
+        })}
+      </aside>
+    );
+  }
+
   return (
     // Logo e sino moram na barra superior (`TitleBar`): a lateral começa direto na navegação.
-    <aside style={{ width: largura }} className="glass glass-strong shrink-0 flex flex-col h-full rounded-none border-y-0 border-l-0">
+    <aside ref={asideRef} style={{ width: largura }} className="glass glass-strong shrink-0 flex flex-col h-full rounded-none border-y-0 border-l-0">
       {/* Borda arrastável: alarga até LARGURA.max; duplo clique volta ao padrão; setas pelo teclado. */}
       <div
         role="separator"
@@ -321,6 +385,10 @@ export function Sidebar({
             </button>
           );
         })}
+        <button type="button" className="lateral-aba flex-none w-8" aria-label="Recolher barra lateral"
+          title={`Recolher barra lateral ${dicaRecolher}`} onClick={() => setRecolhida(true)}>
+          <ArrowLeftIcon className="h-4 w-4" aria-hidden />
+        </button>
       </div>
 
       <div ref={navRef} className="relative min-h-0 flex-1 overflow-hidden">
@@ -530,7 +598,7 @@ Arraste para mudar a ordem`}
       </div>
 
       {/* Footer */}
-      <div className="px-2 py-3 border-t border-border-subtle/60 space-y-0.5">
+      <div className="lateral-rodape px-2 py-3 border-t border-border-subtle/60 space-y-0.5">
         {onOpenFluxos && (
           <NavItem
             active={showFluxos}
@@ -757,7 +825,7 @@ function NavItem({
       data-nav-item
       onClick={onClick}
       className={[
-        "relative w-full flex items-center gap-2.5 px-3 py-2 rounded-none text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+        "lateral-nav relative w-full flex items-center gap-2.5 px-3 py-2 rounded-none text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
         active
           ? "glass text-text-primary font-medium"
           : "text-text-secondary hover:text-text-primary hover:bg-overlay/[0.07]",
@@ -771,7 +839,7 @@ function NavItem({
           active ? "neon-bar" : "bg-border",
         ].join(" ")}
       />
-      <span className={active ? "neon" : ""}>{icon}</span>
+      <span className={`lateral-nav-icone${active ? " neon" : ""}`}>{icon}</span>
       <span className="truncate">{label}</span>
     </button>
   );

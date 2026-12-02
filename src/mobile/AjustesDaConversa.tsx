@@ -168,6 +168,16 @@ function ChipDeContexto({ usados, janela }: { usados: number | null; janela: num
         : `${usados.toLocaleString("pt-BR")} tokens nesta conversa. Cada passo do agente relê tudo isso; perto de ${tokensCurtos(janela)} o Claude resume a conversa sozinho.`}>
       <span className="m-contexto-texto">{texto}</span>
       <span className="m-contexto-barra" aria-hidden><span style={{ width: `${fracao * 100}%` }} /></span>
+      {/* Só no estilo Suave (o CSS esconde no pixel): anel que enche, porcentagem e os números. */}
+      <span className="m-contexto-medidor" aria-hidden>
+        <svg viewBox="0 0 20 20" className="m-contexto-anel">
+          <circle cx="10" cy="10" r="8" pathLength={100} className="m-contexto-anel-fundo" />
+          <circle cx="10" cy="10" r="8" pathLength={100} className="m-contexto-anel-cheio"
+            strokeDasharray={`${Math.max(fracao * 100, usados === null ? 0 : 2)} 100`} />
+        </svg>
+        <span className="m-contexto-pct">{usados === null ? "—" : `${Math.round(fracao * 100)}%`}</span>
+        <span className="m-contexto-nums">{usados === null ? "compactado" : `${tokensCurtos(usados)} / ${tokensCurtos(janela)}`}</span>
+      </span>
     </span>
   );
 }

@@ -104,6 +104,9 @@ export default function estiloSuave() {
         // Quadradinho de até 8px pintado (marcador, ponto de status) vira bolinha.
         if (!caixa && !temRaio && pinta && largura && largura === altura && pequeno(largura)) caixa = "ponto";
         if (!caixa || temRaio) return;
+        // Regra só de estado (hover/foco/clique) não define a caixa: o raio vem da regra base. Senão a
+        // sombra maior do hover trocava o canto (12px → 18px) e o cartão "inchava" ao passar o mouse.
+        if (regra.selectors.every((s) => /:(hover|focus|focus-visible|focus-within|active)\b/.test(s))) return;
         const seletores = regra.selectors.filter((s) => !/^(:root|html|body)\b/.test(s.trim()));
         if (!seletores.length) return;
         regra.after(new Rule({

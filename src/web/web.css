@@ -296,6 +296,12 @@
 /* Topo da aba de agente no app do PC: as abas Conversa | Terminal da web, com o estado à direita. */
 .aba-agente-topo { container-type: inline-size; overflow: hidden; display: flex; align-items: flex-end; gap: .5rem; min-height: 2.5rem; padding: .375rem .75rem 0; border-bottom: 2px solid rgb(var(--c-border-subtle)); background: rgb(var(--c-bg-elevated) / .55); flex-shrink: 0; }
 .aba-agente-abas { display: flex; gap: .25rem; flex-shrink: 0; }
+/* Troca Conversa ⇄ Terminal em fade cruzado: a conversa entra/sai com opacidade; o terminal (embaixo)
+   só some depois que a conversa terminou de aparecer, para não piscar o fundo. */
+.aba-camada { transition: opacity 200ms ease, transform 200ms ease, visibility 0s; }
+.aba-camada.invisible { transition: opacity 150ms ease, transform 150ms ease, visibility 0s 200ms; }
+.aba-conversa-tela.invisible { opacity: 0; transform: translateY(4px); }
+@starting-style { .aba-conversa-tela.aba-camada { opacity: 0; transform: translateY(4px); } }
 .aba-agente-chips { display: flex; align-items: center; gap: .375rem; padding-bottom: .375rem; min-width: 0; }
 .aba-agente-resumo { display: flex; align-items: center; gap: .5rem; min-width: 0; padding-bottom: .5rem; font-size: .6875rem; }
 .aba-agente-titulo { min-width: 0; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: rgb(var(--c-text-primary)); }

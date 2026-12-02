@@ -13,7 +13,8 @@ export type ShortcutId =
   | "nextAttention"
   | "newBranch"
   | "returnToApp"
-  | "closeSettings";
+  | "closeSettings"
+  | "toggleSidebar";
 
 export const SHORTCUTS: { id: ShortcutId; label: string; default: string }[] = [
   { id: "quickOpen", label: "Buscar arquivo", default: "Ctrl+P" },
@@ -25,6 +26,7 @@ export const SHORTCUTS: { id: ShortcutId; label: string; default: string }[] = [
   { id: "newBranch", label: "Criar branch a partir da atual", default: "Ctrl+Shift+B" },
   { id: "returnToApp", label: "Sair do terminal (devolve o teclado ao app)", default: "Ctrl+Shift+Space" },
   { id: "closeSettings", label: "Fechar configurações e histórico", default: "Escape" },
+  { id: "toggleSidebar", label: "Recolher ou mostrar a barra lateral", default: "Ctrl+B" },
 ];
 
 export type ShortcutOverrides = Partial<Record<ShortcutId, string>>;

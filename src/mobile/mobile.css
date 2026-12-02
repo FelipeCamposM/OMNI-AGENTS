@@ -729,6 +729,8 @@
 .m-contexto[data-nivel="medio"] .m-contexto-barra > span { background: rgb(var(--c-warning)); }
 .m-contexto[data-nivel="alto"] { color: rgb(var(--c-danger)); border-color: rgb(var(--c-danger) / .5); }
 .m-contexto[data-nivel="alto"] .m-contexto-barra > span { background: rgb(var(--c-danger)); }
+/* Medidor em anel: só no estilo Suave (`estiloSuave.css`). */
+.m-contexto-medidor { display: none; }
 
 /* ── Desenho da conversa: avatar, separador de dia, copiar, código, ações ──
    O agente ganha uma coluna de avatar à esquerda (o filete sai: o avatar já marca o turno) e todo o

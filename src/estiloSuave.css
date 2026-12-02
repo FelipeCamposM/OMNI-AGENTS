@@ -104,7 +104,9 @@
   background-image: linear-gradient(90deg, rgb(var(--c-accent) / 0.2), rgb(var(--c-accent) / 0.04) 75%);
   box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.3);
 }
-:root[data-estilo="suave"] :is(.settings-menu-item, .lateral-item) { border-radius: var(--raio-suave); overflow: hidden; }
+:root[data-estilo="suave"] :is(.settings-menu-item, .lateral-item) { border-radius: var(--raio-suave); }
+/* Sem cortar a linha de inserção do arrastar (ela fica 3px fora do item). */
+:root[data-estilo="suave"] :is(.settings-menu-item, .lateral-item:not([data-soltar])) { overflow: hidden; }
 :root[data-estilo="suave"] .settings-menu-item::before {
   left: 3px; width: 3px; border-radius: 999px; box-shadow: 0 0 10px rgb(var(--c-accent));
 }
@@ -198,3 +200,469 @@
 :root[data-estilo="suave"] .chat .bubble-working { border-radius: 999px; }
 :root[data-estilo="suave"] :is(.bubble-copiar, .codigo-copiar) { border-radius: 8px; }
 :root[data-estilo="suave"] .chat-dia { letter-spacing: 0.08em; }
+
+/* Avatar do GitHub no rodapé: a moldura arredondava e a foto não (quinas vazando). Tudo redondo. */
+:root[data-estilo="suave"] :is(.rodape-avatar, .rodape-avatar img),
+:root[data-estilo="suave"] .rodape-avatar::after { border-radius: 999px; }
+
+/* ── Contraste ──────────────────────────────────────────────────────────────────────────────── */
+/* O cinza "apagado" do pixel ficava em ~2,4:1 sobre o cartão; aqui sobe para ~4,7:1 (AA) e o
+   secundário para ~8:1. Escuro e claro separados para um não vazar no outro. */
+:root[data-estilo="suave"]:not([data-theme="claro"]) {
+  --c-text-secondary: 170 170 196;
+  --c-text-muted: 128 128 152;
+  --c-border-subtle: 46 46 60;
+  --c-border: 64 64 84;
+}
+:root[data-estilo="suave"][data-theme="claro"] {
+  --c-text-secondary: 68 68 88;
+  --c-text-muted: 100 100 120;
+}
+
+/* ── Painéis: abas em pílula e ações em botão redondo ───────────────────────────────────────── */
+:root[data-estilo="suave"] [aria-label="Tabs do painel"] { align-items: center; gap: 4px; padding: 0 6px; }
+:root[data-estilo="suave"] [aria-label="Tabs do painel"] > [data-tab-index] {
+  height: 30px; border-right: 0; border-radius: 9px; box-shadow: none;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+:root[data-estilo="suave"] [aria-label="Tabs do painel"] > [data-tab-index]:has([aria-selected="true"]) {
+  background: rgb(var(--c-accent) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.35), 0 4px 14px -8px rgb(var(--c-accent) / 0.6);
+}
+:root[data-estilo="suave"] [aria-label="Tabs do painel"] > [data-tab-index] > button[aria-label^="Fechar"] {
+  align-self: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 999px;
+}
+:root[data-estilo="suave"] .pane-acoes { align-items: center; gap: 2px; padding: 0 6px; border-left-color: transparent; }
+:root[data-estilo="suave"] .pane-acao { width: 28px; height: 28px; border-radius: 8px; transition: background-color 160ms ease, color 160ms ease; }
+
+/* ── Novo agente ────────────────────────────────────────────────────────────────────────────── */
+/* Selo do escolhido: bolinha da cor com check, no lugar do quadradinho. */
+:root[data-estilo="suave"] .launcher-agente[aria-checked="true"]::after {
+  top: .625rem; right: .625rem; width: 1.125rem; height: 1.125rem; border-radius: 999px;
+  background: rgb(var(--c-accent)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.2), 0 0 12px rgb(var(--c-accent) / 0.5);
+}
+:root[data-estilo="suave"] .launcher-agente:hover:not(:disabled) { box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7); }
+/* Chão da cena: linha de luz em vez das listras pixel; sombra do herói em elipse. */
+:root[data-estilo="suave"] .lz-chao {
+  height: 2px; border-top: 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--c-accent) / 0.8) 50%, transparent);
+  box-shadow: 0 0 22px 3px rgb(var(--c-accent) / 0.35);
+}
+:root[data-estilo="suave"] .lz-faisca { bottom: 2px; }
+:root[data-estilo="suave"] .lz-heroi { bottom: 6px; }
+:root[data-estilo="suave"] .lz-sombra { border-radius: 50%; filter: blur(1.5px); }
+
+/* ── Chaves liga/desliga: trilho em pílula, bolinha redonda e trilho ligado em degradê ─────── */
+:root[data-estilo="suave"] :is(.ext-chave, .kb-chave-trilho) { border-radius: 999px; }
+:root[data-estilo="suave"] :is(.ext-chave-bolinha, .kb-chave-bolinha) {
+  border-radius: 999px; background: rgb(var(--c-text-secondary)); box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+:root[data-estilo="suave"] .ext-chave-bolinha { top: 3px; left: 3px; }
+:root[data-estilo="suave"] .kb-chave-bolinha { top: 3px; left: 3px; }
+:root[data-estilo="suave"] :is(.ext-chave[aria-checked="true"], .kb-chave.is-ligada .kb-chave-trilho) {
+  border-color: transparent;
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: 0 0 14px -3px rgb(var(--c-selected) / 0.7);
+}
+:root[data-estilo="suave"] :is(.ext-chave[aria-checked="true"] .ext-chave-bolinha, .kb-chave.is-ligada .kb-chave-bolinha) { background: #fff; }
+
+/* ── Select (lista suspensa) ────────────────────────────────────────────────────────────────── */
+/* Gatilho: vidro claro com linha fina; aberto acende só a linha (sem anel nem halo do foco). */
+:root[data-estilo="suave"] button.field[aria-haspopup] {
+  min-height: 2.5rem; border-radius: 12px;
+  background-color: rgb(var(--c-overlay) / 0.045);
+  border-color: rgb(var(--c-overlay) / 0.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+:root[data-estilo="suave"] button.field[aria-haspopup]:hover:not(:disabled) {
+  background-color: rgb(var(--c-overlay) / 0.07);
+  border-color: rgb(var(--c-overlay) / 0.18);
+}
+:root[data-estilo="suave"] button.field[aria-haspopup]:is(:focus, :focus-visible, .select-aberto) {
+  border-color: rgb(var(--c-accent) / 0.55);
+  background-color: rgb(var(--c-accent) / 0.06);
+  box-shadow: none;
+}
+:root[data-estilo="suave"] button.field[aria-haspopup] > svg:last-child { width: 1rem; height: 1rem; transition: transform 200ms var(--passos-suave), color 160ms ease; }
+:root[data-estilo="suave"] button.field.select-aberto > svg:last-child { color: rgb(var(--c-accent)); }
+
+/* Lista: cartão sólido que se destaca do fundo, opções em pílula com o check à direita. */
+:root[data-estilo="suave"] .select-pop {
+  padding: 5px; border-radius: 14px;
+  background-color: rgb(var(--c-bg-elevated));
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 60%);
+  border: 1px solid rgb(var(--c-overlay) / 0.12);
+  box-shadow: 0 22px 48px -14px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+:root[data-estilo="suave"][data-theme="claro"] .select-pop { background-image: none; box-shadow: 0 18px 40px -14px rgb(15 15 30 / 0.25); }
+:root[data-estilo="suave"] .select-pop ul { display: flex; flex-direction: column; gap: 2px; }
+:root[data-estilo="suave"] .select-opcao {
+  align-items: center; gap: .75rem; padding: .5625rem .75rem; border-radius: 10px;
+  color: rgb(var(--c-text-secondary));
+}
+:root[data-estilo="suave"] .select-opcao > span { flex: 1; }
+:root[data-estilo="suave"] .select-opcao > svg:first-child { order: 2; width: 1rem; height: 1rem; margin: 0; color: rgb(var(--c-accent)); }
+:root[data-estilo="suave"] .select-opcao.is-ativa { background: rgb(var(--c-overlay) / 0.06); color: rgb(var(--c-text-primary)); }
+:root[data-estilo="suave"] .select-opcao.is-ativa::before { display: none; }
+:root[data-estilo="suave"] .select-opcao.is-marcada { background: rgb(var(--c-accent) / 0.1); color: rgb(var(--c-text-primary)); }
+:root[data-estilo="suave"] .select-opcao.is-marcada.is-ativa { background: rgb(var(--c-accent) / 0.15); }
+:root[data-estilo="suave"] .select-opcao .text-xs { font-size: 13.5px; font-weight: 600; }
+:root[data-estilo="suave"] .select-opcao .text-\[10px\] { font-size: 11.5px; margin-top: 1px; }
+:root[data-estilo="suave"] .select-secao { margin: .375rem .5rem .125rem; border-top-color: rgb(var(--c-overlay) / 0.08); }
+
+/* ── Conversa | Terminal: controle segmentado com a pílula da cor deslizando ───────────────── */
+/* Cada modo tem a sua cópia das abas (uma montada por vez); `@starting-style` faz a pílula da cópia
+   nova sair da posição antiga e deslizar até a nova. */
+:root[data-estilo="suave"] .aba-agente-topo { align-items: center; padding: .4375rem .75rem; }
+:root[data-estilo="suave"] .aba-agente-topo > :is(.aba-agente-chips, .aba-agente-resumo) { padding-bottom: 0; }
+:root[data-estilo="suave"] .aba-agente-abas {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  padding: 3px; border-radius: 11px;
+  background: rgb(var(--c-overlay) / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-overlay) / 0.09);
+}
+:root[data-estilo="suave"] .aba-agente-abas::before {
+  content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 14px -6px rgb(var(--c-selected) / 0.8);
+  transition: translate 280ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+:root[data-estilo="suave"] .aba-agente-abas:has(> :last-child[aria-selected="true"])::before { translate: 100% 0; }
+@starting-style {
+  :root[data-estilo="suave"] .aba-agente-abas:has(> :last-child[aria-selected="true"])::before { translate: 0 0; }
+  :root[data-estilo="suave"] .aba-agente-abas:has(> :first-child[aria-selected="true"])::before { translate: 100% 0; }
+}
+:root[data-estilo="suave"] .aba-agente-abas .w-aba {
+  justify-content: center; margin: 0; padding: .375rem .875rem; border: 0; border-radius: 8px; box-shadow: none;
+  background: none; font-size: 12.5px; font-weight: 600; color: rgb(var(--c-text-secondary));
+  transition: color 200ms ease;
+}
+:root[data-estilo="suave"] .aba-agente-abas .w-aba:hover:not(.w-aba-ativa) { color: rgb(var(--c-text-primary)); }
+:root[data-estilo="suave"] .aba-agente-abas .w-aba-ativa { color: #fff; }
+
+/* ── Campo de mensagem (composer): vidro arredondado, borda em gradiente que gira no foco ────── */
+@property --cz-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes cz-gira { to { --cz-ang: 360deg; } }
+:root[data-estilo="suave"] .composer-faixa {
+  border-top: 0;
+  background: linear-gradient(180deg, transparent, rgb(var(--c-bg-primary) / 0.9) 40%);
+}
+:root[data-estilo="suave"] .composer {
+  position: relative; overflow: visible; isolation: isolate;
+  gap: .25rem; padding: .875rem .875rem .625rem;
+  border-radius: 22px;
+  border: 1px solid rgb(var(--c-overlay) / 0.1);
+  background-color: rgb(var(--c-bg-elevated) / 0.82);
+  background-image: radial-gradient(120% 140% at 0% 0%, rgb(var(--c-accent) / 0.09), transparent 55%);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 56px -24px rgb(0 0 0 / 0.85);
+  transform: none;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+:root[data-estilo="suave"] .composer:focus-within {
+  transform: none;
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 60px -22px rgb(var(--c-accent) / 0.45);
+}
+/* O plugin dá 12px a `.aba-conversa-tela .composer` (mais específico): o raio grande precisa de reforço. */
+:root[data-estilo="suave"] form.composer.composer { border-radius: 22px; }
+/* Borda viva: um anel em gradiente cônico recortado por máscara, só a linha de 1,5px aparece. */
+:root[data-estilo="suave"] .composer::before {
+  content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
+  height: auto; padding: 1.5px; border-radius: inherit;
+  background: conic-gradient(from var(--cz-ang), rgb(var(--c-accent)), rgb(var(--c-accent) / 0.1) 25%,
+    rgb(var(--c-selected-deep)) 50%, rgb(var(--c-accent) / 0.1) 75%, rgb(var(--c-accent)));
+  background-size: auto; background-position: 0 0;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity 260ms ease;
+  animation: none;
+}
+:root[data-estilo="suave"] .composer:focus-within::before { opacity: 1; animation: cz-gira 4s linear infinite; }
+/* Agente trabalhando (há o Parar): o anel fica verde e gira mais rápido. */
+:root[data-estilo="suave"] .composer:has(.composer-parar)::before {
+  opacity: 1; height: auto;
+  background: conic-gradient(from var(--cz-ang), rgb(var(--c-success)), transparent 30%, rgb(var(--c-success) / 0.5) 55%, transparent 80%, rgb(var(--c-success)));
+  animation: cz-gira 1.6s linear infinite;
+}
+/* Halo embaixo do cartão no lugar das cantoneiras pixel. */
+:root[data-estilo="suave"] .composer::after {
+  content: ""; position: absolute; inset: auto 12% -14px; height: 28px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--c-accent) / 0.45), transparent);
+  filter: blur(12px); opacity: 0; transition: opacity 260ms ease;
+}
+:root[data-estilo="suave"] .composer:focus-within::after { inset: auto 12% -14px; opacity: 0.8; }
+:root[data-estilo="suave"] .composer-campo { padding: .25rem .375rem; font-size: 15px; line-height: 1.6; }
+:root[data-estilo="suave"] .composer-campo::placeholder { color: rgb(var(--c-text-muted)); }
+
+/* Rodapé numa linha: chips em pílula à esquerda, ações redondas à direita. */
+:root[data-estilo="suave"] .composer-rodape { gap: .5rem; padding-top: .5rem; border-top: 0; }
+:root[data-estilo="suave"] .composer-chips { gap: .375rem; }
+:root[data-estilo="suave"] .composer-direita { gap: .375rem; }
+:root[data-estilo="suave"] .m-chip button.field[aria-haspopup] {
+  min-height: 0; height: 30px; padding: 0 .625rem; gap: .375rem; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: rgb(var(--c-text-secondary));
+  background: rgb(var(--c-overlay) / 0.05); border: 1px solid rgb(var(--c-overlay) / 0.08); box-shadow: none;
+}
+:root[data-estilo="suave"] .m-chip button.field[aria-haspopup]:hover:not(:disabled) { color: rgb(var(--c-text-primary)); background: rgb(var(--c-overlay) / 0.09); border-color: rgb(var(--c-overlay) / 0.16); }
+:root[data-estilo="suave"] .m-chip button.field.select-aberto { color: rgb(var(--c-text-primary)); background: rgb(var(--c-accent) / 0.14); border-color: rgb(var(--c-accent) / 0.45); }
+:root[data-estilo="suave"] .m-chip button.field[aria-haspopup] > svg:last-child { width: .75rem; height: .75rem; }
+:root[data-estilo="suave"] .m-contexto {
+  min-height: 0; height: 30px; padding: 0 .75rem; gap: 3px; border-radius: 999px;
+  font-size: 11px; background: rgb(var(--c-overlay) / 0.04); border: 1px solid rgb(var(--c-overlay) / 0.08);
+}
+:root[data-estilo="suave"] .m-contexto-barra { height: 3px; min-width: 4.5rem; border-radius: 999px; overflow: hidden; }
+:root[data-estilo="suave"] .m-contexto-barra > span { border-radius: 999px; }
+:root[data-estilo="suave"] .composer .composer-botao,
+:root[data-estilo="suave"] .composer-direita .composer-botao {
+  width: 2.125rem; height: 2.125rem; margin: 0; border-radius: 999px;
+  color: rgb(var(--c-text-secondary)); background: transparent; border: 1px solid transparent; box-shadow: none; transform: none;
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms var(--passos-suave);
+}
+:root[data-estilo="suave"] .composer .composer-botao:hover,
+:root[data-estilo="suave"] .composer-direita .composer-botao:hover {
+  color: rgb(var(--c-text-primary)); background: rgb(var(--c-overlay) / 0.08); border-color: transparent; transform: translateY(-1px);
+}
+/* Plano | Auto em pílula. */
+:root[data-estilo="suave"] .composer-modos { gap: 2px; padding: 3px; border-radius: 999px; background: rgb(var(--c-overlay) / 0.05); border: 1px solid rgb(var(--c-overlay) / 0.08); }
+:root[data-estilo="suave"] .composer-modo { height: 1.75rem; padding: 0 .625rem; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgb(var(--c-text-muted)); }
+:root[data-estilo="suave"] .composer-modo.is-ativo { color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / 0.16); box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.3); }
+/* Enviar: círculo em degradê com brilho; sem o reflexo passando. */
+:root[data-estilo="suave"] .composer-enviar {
+  width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 0; color: #fff;
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 8px 20px -8px rgb(var(--c-selected) / 0.9);
+  transition: transform 180ms var(--passos-suave), box-shadow 180ms ease, filter 180ms ease;
+}
+:root[data-estilo="suave"] .composer-enviar:hover:not(:disabled) { transform: translateY(-1px) scale(1.06); filter: brightness(1.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 10px 26px -8px rgb(var(--c-selected)); }
+:root[data-estilo="suave"] .composer-enviar:active:not(:disabled) { transform: scale(0.94); }
+:root[data-estilo="suave"] .composer-enviar::after { content: none; animation: none; }
+:root[data-estilo="suave"] .composer-enviar:disabled { color: rgb(var(--c-text-muted)); background: rgb(var(--c-overlay) / 0.07); box-shadow: none; }
+:root[data-estilo="suave"] .composer-parar { height: 2.5rem; border-radius: 999px; padding: 0 .875rem 0 .375rem; }
+:root[data-estilo="suave"] .composer-parar-icone { border-radius: 999px; width: 1.75rem; height: 1.75rem; }
+:root[data-motion="desligadas"][data-estilo="suave"] .composer::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-estilo="suave"] .composer::before { animation: none; } }
+
+/* ── Lateral ────────────────────────────────────────────────────────────────────────────────── */
+/* Fileira de seções no topo: trilho em pílula; o marcador (que o GSAP desliza) vira a pílula da ativa. */
+:root[data-estilo="suave"] .lateral-abas {
+  margin: .5rem .5rem .25rem; padding: 3px; gap: 2px; border-bottom: 0; border-radius: 12px;
+  background: rgb(var(--c-overlay) / 0.045); box-shadow: inset 0 0 0 1px rgb(var(--c-overlay) / 0.07);
+}
+:root[data-estilo="suave"] .lateral-abas-marcador {
+  top: 3px; bottom: 3px; height: auto; z-index: 0; border-radius: 9px;
+  background: linear-gradient(135deg, rgb(var(--c-accent) / 0.24), rgb(var(--c-accent) / 0.1));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.4), 0 4px 14px -6px rgb(var(--c-accent) / 0.7);
+}
+:root[data-estilo="suave"] .lateral-abas .lateral-aba { z-index: 1; height: 2rem; border-radius: 9px; }
+:root[data-estilo="suave"] .lateral-abas .lateral-aba.is-ativa { background: none; }
+:root[data-estilo="suave"] .lateral-abas .lateral-aba:hover:not(.is-ativa) { background: rgb(var(--c-overlay) / 0.06); }
+:root[data-estilo="suave"] .lateral-aba-contagem { border-radius: 999px; }
+
+/* Títulos de seção (Workspaces, Projetos, Chats): sem o fio laranja, mais respiro. */
+:root[data-estilo="suave"] .lateral-secao::after { background: linear-gradient(90deg, rgb(var(--c-overlay) / 0.1), transparent 70%); }
+:root[data-estilo="suave"] .lateral-secao > span:last-child:not(:empty) { border-radius: 999px; padding: 0 .375rem; }
+
+/* Rodapé (Fluxos, Conhecimento, Estudos, Histórico, Configurações): ícone num quadradinho próprio,
+   item em pílula; o ativo ganha degradê da cor e o ícone preenchido. */
+:root[data-estilo="suave"] .lateral-rodape {
+  margin: 0 .5rem .5rem; padding: .375rem; border-top: 0; border-radius: 16px;
+  background: rgb(var(--c-overlay) / 0.035); box-shadow: inset 0 0 0 1px rgb(var(--c-overlay) / 0.06);
+}
+:root[data-estilo="suave"] .lateral-rodape > * + * { margin-top: 2px; }
+:root[data-estilo="suave"] .lateral-nav {
+  gap: .75rem; padding: .375rem .5rem; border-radius: 11px; font-size: 13.5px; font-weight: 500;
+  background: none; border: 0; box-shadow: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+:root[data-estilo="suave"] .lateral-nav > span[aria-hidden]:first-child { display: none; }
+:root[data-estilo="suave"] .lateral-nav-icone {
+  display: grid; place-items: center; flex-shrink: 0; width: 1.875rem; height: 1.875rem; border-radius: 9px;
+  color: rgb(var(--c-text-secondary)); background: rgb(var(--c-overlay) / 0.06);
+  transition: background-color 180ms ease, color 180ms ease, transform 220ms var(--passos-suave), box-shadow 180ms ease;
+}
+:root[data-estilo="suave"] .lateral-nav:hover:not(.glass) { background: rgb(var(--c-overlay) / 0.06); }
+:root[data-estilo="suave"] .lateral-nav:hover .lateral-nav-icone { color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / 0.14); transform: scale(1.06); }
+:root[data-estilo="suave"] .lateral-nav.glass {
+  font-weight: 600; color: rgb(var(--c-text-primary));
+  background: linear-gradient(90deg, rgb(var(--c-accent) / 0.18), rgb(var(--c-accent) / 0.04) 80%);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.28); backdrop-filter: none;
+}
+:root[data-estilo="suave"] .lateral-nav.glass .lateral-nav-icone {
+  color: #fff; background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -4px rgb(var(--c-selected) / 0.8);
+}
+:root[data-estilo="suave"] .lateral-nav-icone.neon { filter: none; text-shadow: none; }
+
+/* ── Campo de mensagem, 2ª demão ────────────────────────────────────────────────────────────── */
+/* Fundo com duas luzes da cor que passeiam devagar enquanto se digita. */
+@keyframes cz-aurora { from { background-position: 0% 0%, 100% 100%, 0 0; } to { background-position: 30% 20%, 70% 80%, 0 0; } }
+:root[data-estilo="suave"] .composer {
+  background-image:
+    radial-gradient(60% 120% at 0% 0%, rgb(var(--c-accent) / 0.1), transparent 70%),
+    radial-gradient(50% 120% at 100% 100%, rgb(var(--c-selected-deep) / 0.08), transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+  background-size: 160% 160%, 160% 160%, 100% 100%;
+}
+/* A lista de animações é a mesma com e sem foco: trocar `animation` no `:focus-within` fazia a de
+   entrada (opacidade 0) recomeçar a cada saída de foco — abrir o diálogo do clipe tirava o foco, a
+   janela ia para segundo plano, a animação congelava no quadro inicial e o campo sumia. */
+:root[data-estilo="suave"] form.composer.composer {
+  animation: cz-entra .35s var(--passos-suave) backwards, cz-aurora 9s ease-in-out infinite alternate paused;
+}
+:root[data-estilo="suave"] form.composer.composer:focus-within { animation-play-state: running, running; }
+:root[data-estilo="suave"] .composer-campo { min-height: 3rem; caret-color: rgb(var(--c-accent)); }
+:root[data-estilo="suave"] .composer-campo::selection { background: rgb(var(--c-accent) / 0.3); }
+/* Divisória em degradê entre o texto e a barra. */
+:root[data-estilo="suave"] .composer-rodape {
+  padding-top: .625rem;
+  background: linear-gradient(90deg, transparent, rgb(var(--c-overlay) / 0.1) 20%, rgb(var(--c-overlay) / 0.1) 80%, transparent) top / 100% 1px no-repeat;
+}
+/* Conta | modelo | esforço numa cápsula só, separados por fio. */
+:root[data-estilo="suave"] .composer-chips { gap: .5rem; }
+:root[data-estilo="suave"] .composer-chips > .m-chip:not(.m-contexto) + .m-chip:not(.m-contexto) { margin-left: calc(-.5rem - 1px); }
+:root[data-estilo="suave"] .composer-chips > .m-chip:not(.m-contexto) button.field[aria-haspopup] { border-radius: 0; }
+:root[data-estilo="suave"] .composer-chips > :is(.m-contexto + .m-chip, .m-chip:first-child:not(.m-contexto)) button.field[aria-haspopup] { border-radius: 999px 0 0 999px; padding-left: .75rem; }
+:root[data-estilo="suave"] .composer-chips > .m-chip:not(.m-contexto):not(:has(+ .m-chip)) button.field[aria-haspopup] { border-top-right-radius: 999px; border-bottom-right-radius: 999px; padding-right: .75rem; }
+:root[data-estilo="suave"] .composer-chips > :is(.m-contexto + .m-chip, .m-chip:first-child:not(.m-contexto)):not(:has(+ .m-chip)) button.field[aria-haspopup] { border-radius: 999px; }
+:root[data-estilo="suave"] .composer-chips > .m-chip button.field[aria-haspopup]:is(:hover, .select-aberto) { position: relative; z-index: 1; }
+/* Contexto: barra em degradê que esquenta conforme enche. */
+:root[data-estilo="suave"] .m-contexto-barra { background: rgb(var(--c-overlay) / 0.1); }
+:root[data-estilo="suave"] .m-contexto-barra > span { background: linear-gradient(90deg, rgb(var(--c-accent) / 0.7), rgb(var(--c-accent))); box-shadow: 0 0 6px rgb(var(--c-accent) / 0.6); }
+:root[data-estilo="suave"] .m-contexto[data-nivel="medio"] .m-contexto-barra > span { background: linear-gradient(90deg, rgb(var(--c-warning) / 0.7), rgb(var(--c-warning))); box-shadow: 0 0 6px rgb(var(--c-warning) / 0.6); }
+:root[data-estilo="suave"] .m-contexto[data-nivel="alto"] .m-contexto-barra > span { background: linear-gradient(90deg, rgb(var(--c-danger) / 0.7), rgb(var(--c-danger))); box-shadow: 0 0 6px rgb(var(--c-danger) / 0.6); }
+/* Enviar pronto (há texto e foco): um anel que pulsa e some, chamando para o Enter. */
+@keyframes cz-pulso { 0% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 8px 20px -8px rgb(var(--c-selected) / 0.9), 0 0 0 0 rgb(var(--c-selected) / 0.5); } 100% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 8px 20px -8px rgb(var(--c-selected) / 0.9), 0 0 0 10px rgb(var(--c-selected) / 0); } }
+:root[data-estilo="suave"] .composer:focus-within .composer-enviar:not(:disabled) { animation: cz-pulso 1.8s ease-out infinite; }
+:root[data-estilo="suave"] .composer-enviar svg { transition: transform 220ms var(--passos-suave); }
+:root[data-estilo="suave"] .composer-enviar:hover:not(:disabled) svg { transform: translate(1px, -1px) rotate(-8deg); }
+:root[data-motion="desligadas"][data-estilo="suave"] :is(.composer:focus-within, .composer-enviar) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { :root[data-estilo="suave"] :is(.composer:focus-within, .composer-enviar) { animation: none !important; } }
+/* O plugin dá raio próprio a `.aba-conversa-tela .composer-enviar/-parar` (mais específico): reforço. */
+:root[data-estilo="suave"] button.composer-enviar.composer-enviar,
+:root[data-estilo="suave"] button.composer-parar.composer-parar { border-radius: 999px; }
+
+/* ── Campo de mensagem, layout em 3 faixas ──────────────────────────────────────────────────── */
+/* A barra única quebrava em duas linhas com o grupo da direita solto. Agora: ajustes no topo do
+   cartão, o texto no meio e, embaixo, ferramentas à esquerda e modo + Enviar à direita. Só CSS:
+   o rodapé vira `display: contents` e os dois grupos são reordenados dentro do cartão. */
+:root[data-estilo="suave"] .composer-rodape { display: contents; }
+:root[data-estilo="suave"] .composer-chips {
+  order: -1; flex-wrap: wrap; gap: .375rem; padding: 0 0 .625rem;
+  background: linear-gradient(90deg, transparent, rgb(var(--c-overlay) / 0.1) 15%, rgb(var(--c-overlay) / 0.1) 85%, transparent) bottom / 100% 1px no-repeat;
+}
+:root[data-estilo="suave"] .composer-chips > .composer-botao:not(.composer-botao ~ .composer-botao) { margin-left: auto; }
+:root[data-estilo="suave"] .composer-chips > .composer-botao { width: 1.875rem; height: 1.875rem; color: rgb(var(--c-text-muted)); }
+:root[data-estilo="suave"] .composer-direita {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin: 0; padding-top: .125rem;
+}
+:root[data-estilo="suave"] .composer-direita > :is(.composer-botao, .composer-voz-tempo, .composer-ondas) { order: -1; }
+:root[data-estilo="suave"] .composer-direita::before { content: ""; flex: 1 1 0; order: 0; }
+
+/* Plano | Auto: parecia etiqueta. Agora é um controle de dois botões: trilho com borda, o escolhido
+   preenchido em degradê da cor, o outro com hover e cursor de clique; o pedido pulsa até confirmar. */
+:root[data-estilo="suave"] .composer-modos {
+  gap: 2px; padding: 3px; border-radius: 12px;
+  background: rgb(var(--c-bg-primary) / 0.6); border: 1px solid rgb(var(--c-overlay) / 0.12);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+}
+:root[data-estilo="suave"] .composer-modo {
+  height: 2rem; padding: 0 .75rem; gap: .375rem; border-radius: 9px; cursor: pointer;
+  font-size: 12.5px; font-weight: 600; color: rgb(var(--c-text-secondary));
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 160ms var(--passos-suave);
+}
+:root[data-estilo="suave"] .composer-modo:hover:not(:disabled):not(.is-ativo) { color: rgb(var(--c-text-primary)); background: rgb(var(--c-overlay) / 0.08); }
+:root[data-estilo="suave"] .composer-modo:active:not(:disabled) { transform: scale(0.96); }
+:root[data-estilo="suave"] .composer-modo.is-ativo {
+  color: #fff;
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -5px rgb(var(--c-selected) / 0.8);
+}
+:root[data-estilo="suave"] .composer-modo.is-pedido { animation: modo-pedido-suave 1s ease-in-out infinite; }
+@keyframes modo-pedido-suave { 50% { filter: brightness(1.25); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 3px rgb(var(--c-selected) / 0.3); } }
+
+/* ── Barras de rolagem ──────────────────────────────────────────────────────────────────────── */
+/* Com `scrollbar-width/color` o WebView2 desenha a barra nativa do Windows, com as setinhas em cima
+   e embaixo. Zerando as duas (o `none` de quem esconde a barra é coberto pelo display:none do
+   `::-webkit-scrollbar` de cada um), valem as regras abaixo: pílula fina, neutra, sem setas. */
+:root[data-estilo="suave"] *, :root[data-estilo="suave"] *:hover { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+:root[data-estilo="suave"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-estilo="suave"] ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+:root[data-estilo="suave"] ::-webkit-scrollbar-track, :root[data-estilo="suave"] ::-webkit-scrollbar-corner { background: transparent; }
+:root[data-estilo="suave"] ::-webkit-scrollbar-thumb {
+  border-radius: 999px; border: 3px solid transparent; background-clip: padding-box;
+  background-color: rgb(var(--c-overlay) / 0.16); box-shadow: none;
+}
+:root[data-estilo="suave"] ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--c-overlay) / 0.3); box-shadow: none; }
+:root[data-estilo="suave"] ::-webkit-scrollbar-thumb:active { background-color: rgb(var(--c-accent) / 0.65); box-shadow: none; }
+
+/* ── Sua mensagem, 2ª versão: balão preenchido (como apps de chat), texto branco ─────────────── */
+:root[data-estilo="suave"] .chat .bubble-user,
+:root[data-estilo="suave"] .m-shell .chat .bubble-user {
+  max-width: min(78%, 46rem);
+  border: 0; border-radius: 20px 20px 6px 20px;
+  padding: .625rem 1rem .75rem;
+  color: #fff;
+  background: linear-gradient(140deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 14px 32px -18px rgb(var(--c-selected) / 0.95);
+}
+:root[data-estilo="suave"] .chat .bubble-user :is(.mobile-message, .bubble-markdown, .bubble-markdown *) { color: #fff; }
+:root[data-estilo="suave"] .chat .bubble-user :is(.bubble-author, .bubble-time) { color: rgb(255 255 255 / 0.78); }
+:root[data-estilo="suave"] .chat .bubble-user .bubble-author { font-size: .75rem; font-weight: 600; }
+:root[data-estilo="suave"] .chat .bubble-user .bubble-markdown :not(pre) > code { color: #fff; background: rgb(255 255 255 / 0.16); border-color: rgb(255 255 255 / 0.22); }
+:root[data-estilo="suave"] .chat .bubble-user a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+:root[data-estilo="suave"] .chat .bubble-user ::selection { background: rgb(255 255 255 / 0.3); }
+
+/* ── Contexto no campo de mensagem: anel que enche + porcentagem + números ─────────────────── */
+:root[data-estilo="suave"] .m-contexto { --m-ctx: var(--c-accent); flex-direction: row; align-items: center; padding: 0 .75rem 0 .375rem; }
+:root[data-estilo="suave"] .m-contexto[data-nivel="medio"] { --m-ctx: var(--c-warning); }
+:root[data-estilo="suave"] .m-contexto[data-nivel="alto"] {
+  --m-ctx: var(--c-danger); border-color: rgb(var(--c-danger) / 0.4); background: rgb(var(--c-danger) / 0.08);
+}
+:root[data-estilo="suave"] .m-contexto :is(.m-contexto-texto, .m-contexto-barra) { display: none; }
+:root[data-estilo="suave"] .m-contexto-medidor { display: inline-flex; align-items: center; gap: .4375rem; }
+:root[data-estilo="suave"] .m-contexto-anel { width: 20px; height: 20px; flex-shrink: 0; rotate: -90deg; }
+:root[data-estilo="suave"] .m-contexto-anel circle { fill: none; stroke-width: 2.6; }
+:root[data-estilo="suave"] .m-contexto-anel-fundo { stroke: rgb(var(--c-overlay) / 0.12); }
+:root[data-estilo="suave"] .m-contexto-anel-cheio {
+  stroke: rgb(var(--m-ctx)); stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgb(var(--m-ctx) / 0.7));
+  transition: stroke-dasharray 500ms var(--passos-suave), stroke 300ms ease;
+}
+:root[data-estilo="suave"] .m-contexto-pct { font-size: 12px; font-weight: 700; color: rgb(var(--c-text-primary)); font-variant-numeric: tabular-nums; }
+:root[data-estilo="suave"] .m-contexto-nums { font-size: 11px; font-weight: 500; color: rgb(var(--c-text-muted)); font-variant-numeric: tabular-nums; }
+:root[data-estilo="suave"] .m-contexto[data-nivel="alto"] .m-contexto-pct { color: rgb(var(--c-danger)); }
+
+/* ── Itens escolhidos com o mesmo desenho do rodapé da lateral (`.lateral-nav`) ─────────────── */
+/* Menu das Configurações: sem a barrinha lateral nem o brilho em volta; ícone em quadradinho próprio. */
+:root[data-estilo="suave"] .settings-menu-item {
+  border-radius: 11px; background-color: transparent; background-image: none; box-shadow: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+:root[data-estilo="suave"] .settings-menu-item:hover { transform: none; background-color: rgb(var(--c-overlay) / 0.06); box-shadow: none; }
+:root[data-estilo="suave"] .settings-menu-item::before { display: none; }
+:root[data-estilo="suave"] .settings-menu-item[aria-current="page"] {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, rgb(var(--c-accent) / 0.18), rgb(var(--c-accent) / 0.04) 80%);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-accent) / 0.28);
+}
+:root[data-estilo="suave"] .settings-menu-icone {
+  border: 0; border-radius: 10px; color: rgb(var(--c-text-secondary)); background: rgb(var(--c-overlay) / 0.06); box-shadow: none;
+  transition: background-color 180ms ease, color 180ms ease, transform 220ms var(--passos-suave), box-shadow 180ms ease;
+}
+:root[data-estilo="suave"] .settings-menu-item:hover .settings-menu-icone { scale: 1; transform: scale(1.06); color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / 0.14); }
+:root[data-estilo="suave"] .settings-menu-item[aria-current="page"] .settings-menu-icone {
+  color: #fff; border: 0;
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -4px rgb(var(--c-selected) / 0.8);
+}
+
+/* Fileira de abas do topo da lateral: a pílula que desliza vira o quadradinho preenchido em degradê. */
+:root[data-estilo="suave"] .lateral-abas-marcador {
+  background: linear-gradient(135deg, rgb(var(--c-selected)), rgb(var(--c-selected-deep)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -4px rgb(var(--c-selected) / 0.8);
+}
+:root[data-estilo="suave"] .lateral-abas .lateral-aba.is-ativa { color: #fff; }
+:root[data-estilo="suave"] .lateral-abas .lateral-aba:hover:not(.is-ativa) { color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / 0.12); }

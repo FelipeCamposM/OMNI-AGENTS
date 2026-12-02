@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { createConnection } from "node:net";
 import { resolve } from "node:path";
 
@@ -54,6 +54,13 @@ async function copyEngine(source, destination) {
     return;
   } catch (error) {
     if (error?.code !== "EBUSY" && error?.code !== "EPERM") throw error;
+  }
+  // Build de release (versão nova no PC) com o app de dev aberto: o Windows deixa RENOMEAR um .exe em
+  // uso, então o engine de dev segue rodando do arquivo antigo e as sessões dele não caem.
+  if (release) {
+    renameSync(destination, `${destination}.${Date.now()}.antigo`);
+    copyFileSync(source, destination);
+    return;
   }
 
   if (existsSync(destination) && digest(source) === digest(destination)) {
@@ -135,7 +142,8 @@ function ferramentasDoWhisper(env) {
 }
 
 function buildCrate(crate, target) {
-  const cargoArgs = ["build", "-p", crate, "-j", "1"];
+  // Dev fica em 1 núcleo (como sempre foi); a release usa todos — com `-j 1` o engine levava 13 min no CI.
+  const cargoArgs = ["build", "-p", crate, ...(release ? [] : ["-j", "1"])];
   if (release) cargoArgs.push("--release");
   if (target) cargoArgs.push("--target", target);
   execFileSync("cargo", cargoArgs, {

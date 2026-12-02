@@ -220,4 +220,16 @@ describe("Sidebar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Escolher ícone do workspace Cliente X" }));
     expect(await screen.findByRole("dialog", { name: "Ícone de Cliente X" })).toBeInTheDocument();
   });
+
+  it("recolhe com Ctrl+B ou pelo botão e volta pela faixa de ícones", async () => {
+    localStorage.removeItem("omni-lateral-recolhida");
+    renderSidebar();
+    await userEvent.keyboard("{Control>}b{/Control}");
+    expect(screen.getByRole("complementary", { name: "Barra lateral recolhida" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar barra lateral" }));
+    await userEvent.click(screen.getByRole("button", { name: "Recolher barra lateral" }));
+    await userEvent.click(screen.getByRole("button", { name: "Git" }));
+    expect(screen.getByRole("button", { name: "Git" })).toHaveAttribute("aria-pressed", "true");
+    localStorage.removeItem("omni-lateral-recolhida");
+  });
 });
