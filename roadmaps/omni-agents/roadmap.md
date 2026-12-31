@@ -42,7 +42,7 @@ arquivos tocados e o próximo passo. Quando a pendência for resolvida, risque d
 
 ## Entregas
 
-### Web Push, páginas do app na web/celular e Relatório do dia (2026-12-31, sem release)
+### Web Push, páginas do app na web/celular e Relatório do dia (2026-12-31, release v0.7.21)
 - Lateral: rodapé (Fluxos, Conhecimento, Estudos, Rotinas, Histórico, Configurações) virou barra de ícones numa linha
   (`.lateral-dock`, nome no tooltip). Configurações → Geral: Arquivos + Iniciar com o Windows empilhados ao lado de Avisos.
 - Celular: sem zoom ao focar campo (16px em tela de toque); enviar com a fala ligada encerra a escuta (o texto não volta
@@ -61,7 +61,7 @@ arquivos tocados e o próximo passo. Quando a pendência for resolvida, risque d
 - Web (computador): Fluxos, Rotinas, Conhecimento e Estudos no topo (`#/fluxos` etc.). Celular: aba "Mais" com Fluxos, Rotinas,
   Conhecimento e Estudos (`PaginasDoApp.tsx`).
 
-### Rotinas: prompt, comando, fluxo ou mensagem em horários marcados (2026-12-31, sem release)
+### Rotinas: prompt, comando, fluxo ou mensagem em horários marcados (2026-12-31, release v0.7.21)
 - Novo item "Rotinas" no menu lateral (`src/features/rotinas/`), esqueleto do Histórico: cartões com cor/ícone,
   próxima vez, liga/desliga, Rodar agora, Editar, Apagar; modelos na tela vazia; abas Histórico e Agendados (os do agente).
 - Editor: tipo (prompt para um modelo de agente, comando, fluxo salvo, mensagem numa conversa aberta), projeto,
