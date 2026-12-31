@@ -21,6 +21,7 @@ pub mod exportar;
 pub mod subagentes;
 pub mod roadmaps;
 pub mod roadmaps_ia;
+pub mod rotinas;
 
 use serde::{Deserialize, Serialize};
 use std::{fs, path::{Path, PathBuf}};

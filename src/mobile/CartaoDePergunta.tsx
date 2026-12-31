@@ -11,6 +11,13 @@ const TRADUCAO: Record<string, string> = {
   "Submit answers": "Enviar respostas",
   "Cancel": "Cancelar",
   "Ready to submit your answers?": "Tudo certo para enviar?",
+  "Login": "O login do Claude expirou",
+  "Your login expired. Sign in again to continue.": "Entre de novo para continuar. A opção 1 abre o navegador no PC.",
+  "Claude account with subscription": "Conta Claude com assinatura",
+  "Individual, Team, or Enterprise": "Pro, Max, Team ou Enterprise",
+  "Anthropic Console account": "Conta do Anthropic Console",
+  "API usage billing": "Cobrança por uso da API",
+  "3rd-party platform": "Plataforma de terceiros",
 };
 const t = (texto: string) => TRADUCAO[texto] ?? texto;
 const LIVRE = "Chat about this";
@@ -67,7 +74,7 @@ export function CartaoDePergunta({ escolha, provider, busy, onEscolher, onAvanca
     <section className="pergunta" role="group" aria-label={t(escolha.pergunta)} aria-busy={busy}>
       <header className="pergunta-topo">
         <span className="pergunta-avatar" aria-hidden><AgentIcon provider={provider} size={14} /></span>
-        <span className="pergunta-quem">{revisao ? "Antes de enviar" : "O agente quer saber"}</span>
+        <span className="pergunta-quem">{revisao ? "Antes de enviar" : escolha.pergunta === "Login" ? "A CLI pede login" : "O agente quer saber"}</span>
         {escolha.etapas && escolha.etapas.length > 1 && (
           <ol className="pergunta-etapas" aria-label="Perguntas">
             {escolha.etapas.map((etapa) => (
@@ -80,7 +87,8 @@ export function CartaoDePergunta({ escolha, provider, busy, onEscolher, onAvanca
       </header>
 
       <h3 className="pergunta-titulo">{t(escolha.pergunta)}</h3>
-      {detalhe && <p className="pergunta-detalhe">{detalhe}</p>}
+      {detalhe && <p className="pergunta-detalhe">{t(detalhe)}</p>}
+      {escolha.pergunta === "Login" && <p className="pergunta-dica">Para não expirar de novo: Configurações → Contas → botão de relógio (Login de 1 ano).</p>}
       {escolha.multipla && <p className="pergunta-dica">Marque quantas quiser{marcadas ? ` · ${marcadas} marcada${marcadas > 1 ? "s" : ""}` : ""}</p>}
 
       {revisao && respostas.length > 0 && (
@@ -109,7 +117,7 @@ export function CartaoDePergunta({ escolha, provider, busy, onEscolher, onAvanca
                 </span>
                 <span className="pergunta-opcao-texto">
                   <b>{t(opcao.rotulo)}</b>
-                  {opcao.descricao && <small>{opcao.descricao}</small>}
+                  {opcao.descricao && <small>{t(opcao.descricao)}</small>}
                 </span>
               </button>
             </li>

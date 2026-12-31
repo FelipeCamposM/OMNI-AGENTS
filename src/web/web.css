@@ -795,3 +795,8 @@
 .w-modal-dica { margin-right: auto; font-size: .625rem; color: rgb(var(--c-text-muted)); }
 @media (prefers-reduced-motion: reduce) { .w-modal-fundo, .w-modal { animation: none; } .w-agente:hover { translate: none; } }
 :root[data-motion="desligadas"] :is(.w-modal-fundo, .w-modal) { animation: none; }
+
+/* Páginas do app no centro da web (Fluxos, Rotinas, Conhecimento, Estudos). */
+.w-pagina { overflow: hidden; }
+.w-pagina > .historico, .w-pagina > .fx-caixa { flex: 1; min-height: 0; }
+.w-pagina .w-estudos { flex: 1; min-height: 0; overflow: auto; padding: 1rem 1.25rem; }

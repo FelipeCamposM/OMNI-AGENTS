@@ -74,3 +74,25 @@ it("microfone avulso (criar fluxo com IA) escreve no campo de fora do chat", asy
   act(() => Falso.ultimo.falar(["recebe um bug e o QA testa", true]));
   expect(screen.getByLabelText("Descreva o fluxo")).toHaveValue("recebe um bug e o QA testa");
 });
+
+it("enviar ouvindo encerra a escuta: o resultado atrasado do celular não devolve o texto ao campo", async () => {
+  vi.stubGlobal("isSecureContext", true);
+  vi.stubGlobal("webkitSpeechRecognition", Falso);
+  sessionStorage.clear();
+  function Enviando() {
+    const [texto, setTexto] = useState("");
+    return <Composer texto={texto} onTexto={setTexto} anexos={[]} onAdicionar={vi.fn()} onRemover={vi.fn()}
+      onEnviar={() => setTexto("")} podeEnviar ocupado={false} placeholder="msg" />;
+  }
+  render(<Enviando />);
+  const campo = () => (screen.getByLabelText("Sua resposta") as HTMLTextAreaElement).value;
+  await act(async () => { await userEvent.click(screen.getByRole("button", { name: "Falar o prompt" })); });
+  const escuta = Falso.ultimo;
+  act(() => escuta.falar(["manda o relatório", true]));
+  await act(async () => { await userEvent.click(screen.getByRole("button", { name: /Enviar/ })); });
+  expect(campo()).toBe("");
+  expect(escuta.abort).toHaveBeenCalled();
+  // O Chrome do Android repete o resultado final depois do envio.
+  act(() => { escuta.onresult?.({ results: [Object.assign([{ transcript: "manda o relatório" }], { isFinal: true })] }); });
+  expect(campo()).toBe("");
+});

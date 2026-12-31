@@ -65,6 +65,8 @@ export interface FonteDeExtensoes {
   lerCompartilhamento: () => Promise<boolean>;
   definirCompartilhamento: (ligado: boolean) => Promise<void>;
   definirPrincipal: (provider: string, contaId: string) => Promise<void>;
+  /** Copia um MCP global para as contas principais das outras IAs. Só o app do PC grava. */
+  levarParaOutrasIas?: (provider: string, contaId: string, nome: string) => Promise<string[]>;
   /** "Mostrar no Explorer" só existe no app do PC. */
   explorer: boolean;
   /** Ícone real de MCP (URL ou comando), conector (`conector:<nome>`) ou plugin (`pacote:<site>`), em `data:`;
@@ -77,6 +79,10 @@ export async function iconeDaExtensao(destino: string, nome: string): Promise<st
   return (await invoke<string | null>("icone_da_extensao", { destino, nome })) ?? null;
 }
 
+export async function levarParaOutrasIas(provider: string, contaId: string, nome: string): Promise<string[]> {
+  return invoke<string[]>("levar_mcp_para_as_outras_ias", { provider, profileId: contaId, nome });
+}
+
 export function fonteDoApp(projectPath: string | null): FonteDeExtensoes {
-  return { listar: () => listarExtensoes(projectPath), lerCompartilhamento, definirCompartilhamento, definirPrincipal, explorer: true, icone: iconeDaExtensao };
+  return { listar: () => listarExtensoes(projectPath), lerCompartilhamento, definirCompartilhamento, definirPrincipal, levarParaOutrasIas, explorer: true, icone: iconeDaExtensao };
 }

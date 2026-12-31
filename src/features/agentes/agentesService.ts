@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { comProjeto, dentroDoApp, peloEngine } from "../../lib/dentroDoApp";
 
 export type CliDoAgente = "claude" | "codex" | "cursor";
 export type SaidaDoAgente = "texto" | "plano" | "veredito" | "relatorio";
@@ -37,18 +38,22 @@ export const modeloVazio = (): ModeloDeAgente => ({
 });
 
 export function listarAgentes(projectPath: string | null) {
+  if (!dentroDoApp()) return peloEngine<AgenteSalvo[]>(comProjeto("/agentes", projectPath));
   return invoke<AgenteSalvo[]>("agentes_listar", { projectPath });
 }
 
 export function salvarAgente(escopo: Escopo, projectPath: string | null, modelo: ModeloDeAgente, nomeAnterior?: string) {
+  if (!dentroDoApp()) return peloEngine<string>("/agentes/salvar", { escopo, projeto: projectPath, modelo, nome_anterior: nomeAnterior ?? null });
   return invoke<string>("agentes_salvar", { escopo, projectPath, modelo, nomeAnterior: nomeAnterior ?? null });
 }
 
 export function apagarAgente(escopo: Escopo, projectPath: string | null, nome: string) {
+  if (!dentroDoApp()) return peloEngine<void>("/agentes/apagar", { escopo, projeto: projectPath, nome });
   return invoke<void>("agentes_apagar", { escopo, projectPath, nome });
 }
 
 export function restaurarKit() {
+  if (!dentroDoApp()) return peloEngine<void>("/agentes/restaurar", {});
   return invoke<void>("agentes_restaurar_kit");
 }
 
@@ -58,12 +63,14 @@ export function instalarNoClaudeCode(projectPath: string, modelo: ModeloDeAgente
 
 /** Leva uns 30–60 s: o Claude (opus, esforço alto) escreve o modelo a partir da frase. */
 export function criarComIa(descricao: string, cli: CliDoAgente, projectPath: string | null, conta?: string) {
+  if (!dentroDoApp()) return peloEngine<ModeloDeAgente>("/agentes/criar-com-ia", { descricao, cli, conta: conta || null, projeto: projectPath }, 320_000);
   return invoke<ModeloDeAgente>("agentes_criar_com_ia", { descricao, cli, conta: conta || null, projectPath });
 }
 
 export interface ModeloDaCli { id: string; label: string; esforcos: string[] }
 /** Modelos e esforços de cada CLI (os do Codex vêm da lista que a própria CLI baixou). */
 export function listarModelos() {
+  if (!dentroDoApp()) return peloEngine<Record<CliDoAgente, ModeloDaCli[]>>("/agentes/modelos");
   return invoke<Record<CliDoAgente, ModeloDaCli[]>>("agentes_modelos");
 }
 

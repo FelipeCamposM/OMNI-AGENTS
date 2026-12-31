@@ -338,12 +338,20 @@ function BotaoDeVoz({ voz, texto, aoTexto, aoFim, travado }: { voz: Voz; texto: 
 
 /** Microfone pela fala do navegador: as palavras entram no campo enquanto a pessoa fala, sem modelo
  *  no PC. Nunca envia sozinho. */
-function BotaoDeFala({ texto, aoTexto, aoFim, travado, aoSemServico }: { texto: () => string; aoTexto: (texto: string) => void; aoFim: () => void; travado: boolean; aoSemServico?: () => void }) {
+function BotaoDeFala({ texto, aoTexto, aoFim, travado, aoSemServico, envios = 0 }: { texto: () => string; aoTexto: (texto: string) => void; aoFim: () => void; travado: boolean; aoSemServico?: () => void; envios?: number }) {
   const [ouvindo, setOuvindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const escuta = useRef<Escuta | null>(null);
   const aviso = useAvisoDoMicrofone();
   useEffect(() => () => escuta.current?.cancelar(), []);
+  // Enviou ouvindo (ou logo depois de parar): o reconhecedor do celular ainda manda o texto inteiro
+  // de novo, e ele voltava para o campo já vazio. Enviar encerra a escuta de vez.
+  useEffect(() => {
+    if (!envios || !escuta.current) return;
+    escuta.current.cancelar();
+    escuta.current = null;
+    setOuvindo(false);
+  }, [envios]);
   useEffect(() => {
     if (!erro) return;
     const some = window.setTimeout(() => setErro(null), 6000);
@@ -414,6 +422,7 @@ export function Composer({ texto, onTexto, anexos, onAdicionar, onRemover, onEnv
   const textoAtual = useRef(texto);
   textoAtual.current = texto;
   const ditado = useDitado(textoAtual, onTexto, Boolean(voz) || Boolean(falaDoNavegador()));
+  const [envios, setEnvios] = useState(0);
   const podeVozDoPc = Boolean(voz) && navegadorGrava();
   const [semServico, setSemServico] = useState(falaSemServico);
   const usarFala = Boolean(falaDoNavegador()) && !(semServico && podeVozDoPc);
@@ -508,7 +517,7 @@ export function Composer({ texto, onTexto, anexos, onAdicionar, onRemover, onEnv
   function enviar(event: FormEvent) {
     event.preventDefault();
     ditado.conferir();
-    if (podeEnviar) onEnviar();
+    if (podeEnviar) { setEnvios((n) => n + 1); onEnviar(); }
   }
 
   function tecla(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -556,7 +565,7 @@ export function Composer({ texto, onTexto, anexos, onAdicionar, onRemover, onEnv
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || !enterEnvia()) return;
     event.preventDefault();
     ditado.conferir();
-    if (podeEnviar) onEnviar();
+    if (podeEnviar) { setEnvios((n) => n + 1); onEnviar(); }
   }
 
   // Com texto escrito, o principal continua sendo enviar (a mensagem entra na fila do agente).
@@ -636,7 +645,7 @@ export function Composer({ texto, onTexto, anexos, onAdicionar, onRemover, onEnv
             </label>
             {/* Fala do navegador primeiro (tempo real, sem modelo); sem ela, o whisper do PC. */}
             {usarFala ? (
-              <BotaoDeFala travado={ocupado} texto={() => textoAtual.current} aoFim={ditado.terminou}
+              <BotaoDeFala travado={ocupado} envios={envios} texto={() => textoAtual.current} aoFim={ditado.terminou}
                 aoSemServico={podeVozDoPc ? () => setSemServico(true) : undefined} aoTexto={(novo) => {
                 textoAtual.current = novo;
                 onTexto(novo);

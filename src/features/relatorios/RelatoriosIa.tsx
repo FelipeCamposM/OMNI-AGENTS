@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Button, Card, SegmentedControl } from "../../components/ui";
 import { AgentIcon } from "../../components/ui/AgentIcon";
+import { RelatorioDoDia } from "./RelatorioDoDia";
 import {
   ChartIcon, ChatIcon, ClockIcon, CpuIcon, DatabaseIcon, FlagIcon, FolderIcon, GitBranchIcon, ReloadIcon, RobotIcon, SparkleIcon,
 } from "../../components/ui/PixelIcon";
@@ -9,7 +10,7 @@ import {
 interface Dia { data: string; tokens: number; saida: number; cache_lido: number; prompts: number; respostas: number; conversas: number }
 interface Fatia { nome: string; provider?: string; tokens: number; prompts: number }
 interface Commit { em_ms: number; ia: boolean; linhas: number; removidas?: number }
-interface RelatorioIa {
+export interface RelatorioIa {
   uso: { dias: Dia[]; por_conta: Fatia[]; por_modelo: Fatia[]; por_projeto: Fatia[]; por_hora: number[] };
   commits: { caminho: string; commits: Commit[] }[];
 }
@@ -198,6 +199,7 @@ export function RelatoriosIa({ projectPaths }: { projectPaths: string[] }) {
         </p>
         {erro && <p role="alert" className="text-xs text-danger">{erro}</p>}
       </Card>
+      <RelatorioDoDia relatorio={dados} />
 
       {!dados || !resumo ? (
         <Card title="Relatório" className="settings-largo"><p className="text-xs text-text-muted">{lendo ? "Somando o uso… a primeira leitura pode levar alguns segundos; as próximas só leem o que mudou." : "Sem dados."}</p></Card>

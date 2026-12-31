@@ -129,3 +129,17 @@ fn ganchos_entregam_contexto_guardam_o_resumo_e_respeitam_o_interruptor() {
     ligar_memoria(&caminho, true).unwrap();
     assert!(memoria_ligada(&caminho));
 }
+
+#[test]
+fn todas_as_notas_vem_com_a_data_e_mais_novas_primeiro() {
+    let pasta = tempfile::tempdir().unwrap();
+    let base = base(pasta.path());
+    base.gravar_nota(&nota("Primeira", "corpo da primeira nota", "x")).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    base.gravar_nota(&nota("Segunda", "corpo da segunda nota", "y")).unwrap();
+    let todas = base.todas_as_notas();
+    assert_eq!(todas.iter().map(|n| n.nota.titulo.as_str()).collect::<Vec<_>>(), vec!["Segunda", "Primeira"]);
+    let json = serde_json::to_value(&todas[0]).unwrap();
+    assert_eq!(json["slug"], "segunda");
+    assert!(json["atualizado_ms"].as_i64().unwrap() > 0);
+}

@@ -63,6 +63,12 @@ pub async fn rag_memoria_estado() -> Result<EstadoDaMemoria, String> {
     }).await
 }
 
+/// Notas da memória para a tela (lista e grafo). Segredos já saíram ao gravar.
+#[tauri::command]
+pub async fn rag_notas() -> Result<Vec<omni_rag::memoria::NotaNaTela>, String> {
+    bloqueante(|| Ok(abrir()?.todas_as_notas())).await
+}
+
 #[tauri::command]
 pub async fn rag_memoria_ligar(ligada: bool) -> Result<(), String> {
     bloqueante(move || ganchos::ligar_memoria(&caminho_padrao().ok_or("pasta de dados não encontrada")?, ligada)).await

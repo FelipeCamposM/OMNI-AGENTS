@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { AlertIcon, CheckIcon, NotificationIcon, LinkIcon, LockIcon, MonitorIcon, PlayIcon, StopIcon } from "../components/ui/PixelIcon";
 import { esquecerToken } from "./api";
-import { notificar, pedirPermissao, permissao, suporte, usePrefsDeAviso, type PrefsDeAviso } from "./notificacoes";
+import { notificar, pedirPermissao, permissao, pushSuportado, suporte, testarPush, usePrefsDeAviso, type PrefsDeAviso } from "./notificacoes";
 
 type Icone = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -40,6 +40,7 @@ export function AjustesDoAparelho({ pagina = "celular", children }: {
   const [prefs, mudar] = usePrefsDeAviso();
   const [estado, setEstado] = useState(permissao);
   const [testado, setTestado] = useState(false);
+  const [push, setPush] = useState<string | null>(null);
   const [sair, setSair] = useState(false);
   const tipo = suporte();
   const pode = tipo === "ok" && estado !== "denied";
@@ -94,7 +95,14 @@ export function AjustesDoAparelho({ pagina = "celular", children }: {
           {testado ? <CheckIcon aria-hidden className="h-4 w-4" /> : <NotificationIcon aria-hidden className="h-4 w-4" />}
           {testado ? "Aviso enviado" : "Mandar um aviso de teste"}
         </button>
-        <p className="m-ajustes-nota">Os avisos chegam enquanto o OMNI está aberto no navegador (mesmo em segundo plano). Fechado de vez, o celular não recebe.</p>
+        <button type="button" className="m-ajustes-botao" disabled={!prefs.ligadas || estado !== "granted" || !pushSuportado()}
+          onClick={() => { setPush("Enviando…"); void testarPush().then(() => setPush("Enviado pelo PC: feche a página e veja chegar")).catch((e) => setPush(e instanceof Error ? e.message : String(e))); }}>
+          <NotificationIcon aria-hidden className="h-4 w-4" />Testar com a página fechada
+        </button>
+        {push && <p className="m-ajustes-nota" role="status">{push}</p>}
+        <p className="m-ajustes-nota">{pushSuportado()
+          ? "Os avisos chegam mesmo com o OMNI fechado: o PC manda pelo serviço de push do navegador (Web Push)."
+          : "Com o OMNI fechado de vez, este navegador não recebe. No iPhone, adicione o OMNI à tela inicial para receber assim mesmo."}</p>
       </section>
 
       {children}

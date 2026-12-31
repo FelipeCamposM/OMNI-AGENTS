@@ -11,6 +11,8 @@ export interface Todo {
   feita: boolean;
   /** Prazo em ms (epoch). Ausente nas tarefas salvas antes de existir prazo. */
   prazo?: number | null;
+  /** Quando foi marcada como feita (ms). O relatório do dia lista as de hoje. */
+  feita_em?: number | null;
 }
 
 const CHAVE = "omni-todo";
@@ -93,7 +95,7 @@ export function useTodos() {
     atrasadas: todos.filter((todo) => atrasada(todo, agora)).length,
     adicionar: (texto: string, prazo: number | null = null) =>
       setTodos((atual) => [...atual, { id: `todo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, texto, feita: false, prazo }]),
-    alternar: (id: string) => setTodos((atual) => atual.map((todo) => (todo.id === id ? { ...todo, feita: !todo.feita } : todo))),
+    alternar: (id: string) => setTodos((atual) => atual.map((todo) => (todo.id === id ? { ...todo, feita: !todo.feita, feita_em: todo.feita ? null : Date.now() } : todo))),
     definirPrazo: (id: string, prazo: number | null) => setTodos((atual) => atual.map((todo) => (todo.id === id ? { ...todo, prazo } : todo))),
     remover: (id: string) => setTodos((atual) => atual.filter((todo) => todo.id !== id)),
     limparFeitas: () => setTodos((atual) => atual.filter((todo) => !todo.feita)),

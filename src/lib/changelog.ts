@@ -14,6 +14,28 @@ export interface EntradaChangelog {
 
 export const CHANGELOG: EntradaChangelog[] = [
   {
+    version: "0.7.21",
+    date: "2026-12-31",
+    changes: [
+      "Novo: Rotinas, no menu lateral. Rode um prompt, um comando, um fluxo ou uma mensagem todo dia, em dias da semana ou em datas marcadas, com ou sem data para acabar. Tem histórico, lista do que foi agendado e aviso no PC e no celular quando começa e quando termina.",
+      "Novo: rotina Relatório do dia, que junta os commits, as tarefas concluídas e as conversas do dia e manda para o celular.",
+      "Novo: os avisos chegam no celular mesmo com a página do OMNI fechada. Ligue em Ajustes → Avisos e teste com o botão \"Testar com a página fechada\". No iPhone, adicione o OMNI à tela inicial.",
+      "Novo: Fluxos, Rotinas, Conhecimento e Estudos também no navegador do computador (botões no topo) e no celular (aba Mais).",
+      "Novo: o agente pode te avisar e te perguntar coisas pelo celular, agendar tarefas, criar roadmaps de estudo e flashcards. Veja o que ele fez em Configurações → Agente no OMNI.",
+      "Novo: cartão Hoje em Relatórios, com o resumo do dia.",
+      "Novo: nas Extensões, o botão \"Usar nas outras IAs\" copia um MCP para o Claude, o Codex e o Cursor de uma vez.",
+      "Conhecimento redesenhado, com as notas da memória num grafo e a busca nos arquivos.",
+      "O filtro de projetos aceita digitar para achar o projeto.",
+      "O menu do pé da lateral virou uma barra de ícones, mais limpa. O nome aparece ao passar o mouse.",
+      "Quando o login de uma conta expira, a conversa mostra um cartão explicando o que fazer.",
+      "Corrigido: parar o agente logo depois de enviar deixava a mensagem presa.",
+      "Corrigido: no celular, a tela dava zoom ao tocar no campo de texto.",
+      "Corrigido: no celular, o texto falado voltava para o campo depois de enviar.",
+      "Corrigido: no celular, o esforço caía sozinho na linha de baixo, longe da conta e do modelo.",
+      "Corrigido: a página Geral das Configurações tinha um buraco entre os cartões.",
+    ],
+  },
+  {
     version: "0.7.20",
     date: "2026-12-02",
     changes: [

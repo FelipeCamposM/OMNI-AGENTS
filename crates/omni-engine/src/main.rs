@@ -193,6 +193,7 @@ async fn main() -> Result<()> {
     mobile::start(state.clone());
     mobile::limpeza_automatica(state.clone());
     automatico::iniciar(state.clone());
+    mobile::agente_iniciar(state.clone());
     fluxos::carregar(&state);
 
     loop {
@@ -477,6 +478,13 @@ fn ambiente_do_terminal_com(command: &mut CommandBuilder, env: &[(String, String
     for (key, value) in env {
         command.env(key, value);
     }
+}
+
+/// `OMNI_TERMINAL`: o MCP do OMNI, filho da CLI, diz por ele de qual conversa veio (avisos e agendados).
+fn com_terminal(env: &[(String, String)], id: &str) -> Vec<(String, String)> {
+    let mut env = env.to_vec();
+    env.push(("OMNI_TERMINAL".into(), id.to_owned()));
+    env
 }
 
 fn open_pty_and_spawn(
@@ -827,7 +835,7 @@ pub(crate) fn spawn_terminal_inner(
         }
     }
     let (pid, writer, master, child, reader) =
-        open_pty_and_spawn(&cwd, &shell, rows, cols, &origin.env, origin.provider.is_some())?;
+        open_pty_and_spawn(&cwd, &shell, rows, cols, &com_terminal(&origin.env, &id), origin.provider.is_some())?;
     let metadata = TerminalSession {
         id: id.clone(),
         project_id,
@@ -1168,7 +1176,7 @@ fn restart_session(state: &Arc<EngineState>, session_id: &str) -> Result<EngineR
             // extensões da principal antes de a CLI subir.
             compartilhar_extensoes(state, meta.provider.as_deref(), meta.profile_id.as_deref());
             let (pid, writer, master, child, reader) =
-                open_pty_and_spawn(&meta.cwd, &meta.shell, meta.rows, meta.cols, &meta.env, meta.provider.is_some())?;
+                open_pty_and_spawn(&meta.cwd, &meta.shell, meta.rows, meta.cols, &com_terminal(&meta.env, &meta.id), meta.provider.is_some())?;
             *session.writer.lock().map_err(|_| anyhow!("terminal writer poisoned"))? = writer;
             *session.master.lock().map_err(|_| anyhow!("terminal master poisoned"))? = master;
             *session.child.lock().map_err(|_| anyhow!("terminal child poisoned"))? = child;

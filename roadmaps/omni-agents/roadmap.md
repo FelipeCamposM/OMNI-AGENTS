@@ -31,12 +31,62 @@ arquivos tocados e o próximo passo. Quando a pendência for resolvida, risque d
 - [ ] Engine de dev e o instalado usam a mesma porta de celular (47322).
 - [ ] `.omni-agents/` dentro do projeto não entra no `.gitignore` dele.
 - [ ] Prazo de tarefa chega sem aviso do sistema (só cor/contador).
+- [ ] Web Push sem teste num aparelho real (só a cifra de ida e volta no teste); iPhone precisa do OMNI na tela inicial.
+- [ ] Rotinas: "Mensagem" exige a conversa aberta na hora; fim de turno da conversa é heurística (parou depois de trabalhar). Rotina rodando nos dois engines (dev e instalado) dispara duas vezes.
+- [ ] Web/celular: "abrir conversa do nó" em Fluxos só atualiza a lista (não abre a conversa direto); telas do PC no celular sem ajuste fino de layout, sem conferência visual ainda.
+- [ ] `agendar` precisa da sessão da conversa aberta na hora (não retoma sozinho; desiste após 30 min). Codex talvez não repasse `OMNI_TERMINAL` ao MCP → agendar falha lá.
 
 ### Adiadas de propósito
 - [ ] Persistência em SQLite pelo engine (hoje localStorage + JSON em AppData).
 - [ ] Command palette.
 
 ## Entregas
+
+### Web Push, páginas do app na web/celular e Relatório do dia (2026-12-31, sem release)
+- Lateral: rodapé (Fluxos, Conhecimento, Estudos, Rotinas, Histórico, Configurações) virou barra de ícones numa linha
+  (`.lateral-dock`, nome no tooltip). Configurações → Geral: Arquivos + Iniciar com o Windows empilhados ao lado de Avisos.
+- Celular: sem zoom ao focar campo (16px em tela de toque); enviar com a fala ligada encerra a escuta (o texto não volta
+  ao campo); conta/modelo/esforço numa linha só, encolhendo com reticências.
+- Rotinas: cartão refeito (próxima execução com contagem, rodapé com status e ações, faixa de resumo, modelos prontos
+  embaixo); chave liga/desliga agora é a `ext-chave` da plataforma (pílula no Suave).
+- Rotinas: visual nos tokens da plataforma (sem cor por rotina; ícone neutro, accent no ativo). Botões primários/pressionados
+  do esqueleto Histórico com texto branco (`index.css`, vale para Configurações/Histórico/Conhecimento).
+- Tipo de rotina "relatorio" (`relatorio_do_dia`: commits, tarefas concluídas e conversas do dia → aviso no celular). Criada
+  "Relatório do dia" às 23:59 no `rotinas.json` do engine dev e do instalado.
+- Web Push (`mobile_push.rs`): VAPID ES256 + aes128gcm (ring), chave em `push-vapid.json` (nunca sai do PC), assinaturas em
+  `push-assinaturas.json`, só serviços de push conhecidos. Dispara em aviso/pergunta do agente, rotina iniciada/concluída/falhou,
+  agente terminou e aprovação. Cliente: `push` no `sw.js`, `usePush` em web/celular, "Testar com a página fechada" nos Ajustes.
+- Rotas do engine para Fluxos, modelos de agente e Conhecimento (`mobile_paginas.rs`, projeto só se publicado pelo PC, envio de
+  arquivo para a base). Serviços trocam `invoke` ↔ engine por `lib/dentroDoApp.ts`.
+- Web (computador): Fluxos, Rotinas, Conhecimento e Estudos no topo (`#/fluxos` etc.). Celular: aba "Mais" com Fluxos, Rotinas,
+  Conhecimento e Estudos (`PaginasDoApp.tsx`).
+
+### Rotinas: prompt, comando, fluxo ou mensagem em horários marcados (2026-12-31, sem release)
+- Novo item "Rotinas" no menu lateral (`src/features/rotinas/`), esqueleto do Histórico: cartões com cor/ícone,
+  próxima vez, liga/desliga, Rodar agora, Editar, Apagar; modelos na tela vazia; abas Histórico e Agendados (os do agente).
+- Editor: tipo (prompt para um modelo de agente, comando, fluxo salvo, mensagem numa conversa aberta), projeto,
+  frequência (todo dia / dias da semana / datas certas no calendário), vários horários (rodas), duração (sem fim /
+  até uma data / N vezes), avisos de início e fim, prévia das próximas vezes.
+- Regra em `omni_core::rotinas` (validar, `proxima`); engine `mobile_rotinas.rs` (rotas `/rotinas*`, relógio no laço
+  do agente a cada 15 s). Prompt e comando viram um fluxo de uma etapa na pasta do projeto (executor de fluxos).
+  Hora perdida (> 30 min, PC desligado) ou anterior ainda rodando → "pulada", sem rodar atrasado.
+- Avisos: `useAvisosDeRotinas` compara o histórico a cada 10 s → notificação do Windows no PC, `notificar` na web/celular.
+- Corrigido: cartão de avisos do agente aceitava qualquer JSON como aviso (quebrava teste do WebApp).
+- Testes: core `rotinas` (3), engine `rotina_salva_roda_e_pula_o_que_perdeu`, vitest `rotinas.test.tsx` (3).
+
+### Agente no OMNI: celular, agendar, estudos + painel, relatório do dia, MCP em todas as IAs (2026-12-30, sem release)
+- MCP do OMNI (`omni-rag/src/mcp_agente.rs`): `avisar_no_celular`, `perguntar_no_celular` (espera a resposta,
+  `esperar_resposta_do_celular` continua), `agendar` / `listar_agendados` / `cancelar_agendado`, `criar_roadmap`,
+  `criar_flashcards` (gravam nos arquivos dos Estudos). Toda chamada vai para `agente-registro.jsonl` (sem segredos).
+- Engine (`mobile_agente.rs`): rotas `/agente/avisos`, `/agente/agendados`, `/agente/registro`; laço de 15 s manda
+  o agendado na conversa (fila). Cada PTY recebe `OMNI_TERMINAL` para o MCP saber de qual conversa veio.
+- Celular/web: cartão em "Precisa de você" (`AvisosDoAgente.tsx`) com opções, resposta livre, Ok e notificação.
+- Configurações → Agente no OMNI: agendados (Cancelar), avisos/perguntas e linha do tempo das ferramentas.
+- Relatórios → Hoje: conversas, tarefas concluídas (tarefa ganhou `feita_em`), commits; botão copia em Markdown.
+- Extensões: "Usar nas outras IAs" copia um MCP global para as contas principais de Claude/Codex/Cursor
+  (`compartilhar::levar_mcp_para_as_outras_ias`, mantém comentários do `config.toml`). Só no app do PC.
+- Testes: `cargo test -p omni-rag` (55), engine `agente_avisa_pergunta_e_agenda`, core `mcp_de_uma_ia_vai_para_as_outras_duas`,
+  vitest `AvisosDoAgente`, `RelatorioDoDia`.
 
 ### Estudos: visual no padrão das páginas, sem emojis (2026-11-25, sem release)
 
@@ -762,9 +812,14 @@ do Histórico dele (a nossa reusa a conversa existente).
   trocar, apagando o "pedido" → botão voltava ao modo antigo. `trocarModo` agora relê até a tela confirmar (~6 s).
   Suave: Plano|Auto virou controle de dois botões (ativo em degradê, hover, clique afunda). Exportar para outro
   agente ganhou `RobotIcon` (usava o mesmo ícone do Enviar).
-- [ ] Parar logo depois de enviar deixa o prompt preso no campo da CLI (precisa apagar à mão). `interromper` (mobile.rs)
-  só limpa com Ctrl+U se `sobra_no_campo` reconhecer a tela; falta a tela real da interrupção no acervo para saber qual
-  condição falha (capturar com a sonda ou print do terminal no momento).
+- [x] Parar logo depois de enviar deixava o prompt preso no campo da CLI ("não reconhecida" até apagar à mão).
+  Causa, vista na CLI real com a `sonda_parar` (Claude 2.1.337): depois do Esc o campo volta desenhado emendado na
+  borda de cima pela quebra automática; o `contents()` do vt100 junta as duas linhas ("────❯ responda"), o `❯` sai do
+  começo da linha e o `sobra_no_campo` não via o texto (só "funcionava" quando havia outro `❯` antigo na tela). Agora
+  lê linha a linha (`linha_a_linha`). O laço do parar virou `interaction::laco_de_parar`, o mesmo que a sonda roda:
+  `OMNI_SONDA_CWD=<pasta confiável> OMNI_SONDA_ATRASOS="0|150|400|900" OMNI_SONDA_SAIDA=<arq> cargo test -p
+  omni-engine sonda_parar -- --ignored --nocapture` (gasta uns prompts curtos). Antes: 3 de 5 atrasos ficavam presos;
+  depois: 5 de 5 limpos. Hooks lentos de UserPromptSubmit alargam a janela em que o Esc devolve o texto.
 - [x] Suave: barras de rolagem em pílula fina neutra, sem as setinhas do Windows (com `scrollbar-width/color` o
   WebView2 novo desenha a barra nativa e ignora `::-webkit-*`; no Suave as duas viram `auto !important`). Sua
   mensagem virou balão preenchido em degradê da cor com texto branco. Glifos de janela/painel (`PixelGlyph.tsx`:
@@ -791,3 +846,28 @@ do Histórico dele (a nossa reusa a conversa existente).
   renomeado (`*.antigo`) em vez de derrubar o engine de dev. Quem instalou pelo MSI cai no `windows-x86_64` (NSIS).
 - [x] **v0.7.20 publicada** (2026-12-02), a primeira compilada no PC e só Windows: `publicar` levou ~9 min
   (build + commit/tag/rascunho), contra ~27 min no GitHub. latest.json público responde 0.7.20.
+
+### Login expirado na conversa + notas da memória visíveis (2026-12-28, sem release)
+
+- [x] Tela "Your login expired · Select login method:" do Claude (2.1.33x) não tem rodapé "Enter to confirm · Esc
+  to cancel", e a conversa travava em "Entrada do CLI não reconhecida". `escolha_numerada` aceita "Select login
+  method:" como fim da caixa (como a revisão das perguntas). Título fixo "Login" (a tela pode vir sem borda em cima),
+  rótulo/explicação separados no " · ", e a resposta anda com setas + Enter a partir do `❯` (o número sozinho não é
+  garantido nesse menu). `CartaoDePergunta` traduz e lembra do Login de 1 ano (Configurações → Contas → relógio, que já
+  existia). Teste `login_expirado_vira_escolha` (texto colado pelo usuário).
+- [ ] Ver na prática: o texto exato da tela de login não foi capturado num PTY real (só o texto colado). Depois da
+  opção 1 o Claude abre o navegador no PC; se a tela seguinte ("Paste code here…") também travar, capturar.
+- [x] Conhecimento → "Ver notas": notas da memória (`omni-rag` `todas_as_notas`, comando `rag_notas`) em lista (busca,
+  filtro de projeto, 150 por vez) e grafo estilo Obsidian. Grafo: nós = notas + tags usadas por 2+ notas + projetos
+  (pontes, em vez de nota↔nota por tag, que explodiria), mais `[[slug]]`. Canvas único, linhas num traço só, pontos
+  num `fill` por cor, rótulos só no zoom/foco; força com repulsão só na grade de vizinhos e laço que para ao assentar
+  (zero CPU depois). 2000 notas assentam em ~0,6 s de cálculo (teste em `grafoDeNotas.test.ts`). Clique abre o painel
+  com o texto (Markdown), tags (filtram) e as notas ligadas.
+
+### Tarefa pelo MCP + Conhecimento redesenhado (2026-12-29, sem release)
+
+- [x] MCP `criar_tarefa` (omni-rag, `mcp.rs`): "crie uma tarefa disso" → acrescenta na lista do engine (`/tarefas`), que aparece na barra superior, web e celular. Teste `criar_tarefa_acrescenta_no_fim_sem_mexer_nas_outras`. Sem trava: edição na tela no mesmo instante pode sobrescrever (ponytail no código).
+- [x] Filtro de projeto das notas aceita digitar (`Select searchable`).
+- [x] Conhecimento refeito no esqueleto do Histórico (topo glass, linha de filtros, painel glass em tela cheia): abas Memória | Arquivos no topo, abre direto no grafo de notas; "Claude usa o OMNI" e "Memória compartilhada" viraram interruptores compactos; arrastar arquivo cobre o painel com "Pode soltar".
+- [ ] Ver na prática: pedir "crie uma tarefa…" numa conversa com "Claude usa o OMNI" ligado (sessão reaberta).
+

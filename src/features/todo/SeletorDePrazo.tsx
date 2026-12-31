@@ -181,8 +181,9 @@ function Roda({ valores, valor, onChange, rotulo }: { valores: number[]; valor: 
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
-/** Mês em grade de 6 semanas. Dias passados ficam apagados; trocar de mês desliza para o lado. */
-function Calendario({ dia, hoje, onDia }: { dia: number; hoje: number; onDia: (ms: number) => void }) {
+/** Mês em grade de 6 semanas. Dias passados ficam apagados; trocar de mês desliza para o lado.
+ *  `marcados`: vários dias escolhidos de uma vez (datas das Rotinas). */
+export function Calendario({ dia, hoje, onDia, marcados }: { dia: number; hoje: number; onDia: (ms: number) => void; marcados?: number[] }) {
   const [mes, setMes] = useState(() => { const d = new Date(dia); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); });
   const [direcao, setDirecao] = useState<"frente" | "tras" | null>(null);
   // Escolheu um dia de outro mês (atalho): o calendário vai até ele.
@@ -224,10 +225,11 @@ function Calendario({ dia, hoje, onDia }: { dia: number; hoje: number; onDia: (m
           const d = new Date(ms);
           const fora = d.getMonth() !== inicio.getMonth();
           const passado = ms < hoje;
+          const escolhido = marcados ? marcados.includes(ms) : ms === dia;
           return (
             <button key={ms} type="button" disabled={passado} onClick={() => onDia(ms)}
-              aria-pressed={ms === dia} aria-label={d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
-              className={`cal-dia${fora ? " cal-dia-fora" : ""}${ms === hoje ? " cal-dia-hoje" : ""}${ms === dia ? " cal-dia-escolhido" : ""}`}>
+              aria-pressed={escolhido} aria-label={d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+              className={`cal-dia${fora ? " cal-dia-fora" : ""}${ms === hoje ? " cal-dia-hoje" : ""}${escolhido ? " cal-dia-escolhido" : ""}`}>
               {d.getDate()}
             </button>
           );

@@ -121,7 +121,7 @@ pub fn obter(id: &str) -> Option<Execucao> { execucoes().lock().ok()?.get(id)?.l
 
 fn viva(id: &str) -> Result<Viva> { execucoes().lock().map_err(|_| anyhow!("execucoes"))?.get(id).cloned().ok_or_else(|| anyhow!("Execução não encontrada")) }
 
-fn git(pasta: &str, args: &[&str]) -> Result<String> {
+pub(crate) fn git(pasta: &str, args: &[&str]) -> Result<String> {
     let mut c = Command::new("git");
     c.args(args).current_dir(pasta).env("GIT_TERMINAL_PROMPT", "0").stdin(Stdio::null());
     sem_janela(&mut c);
@@ -130,7 +130,7 @@ fn git(pasta: &str, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&saida.stdout).trim().to_owned())
 }
 
-fn sem_janela(c: &mut Command) {
+pub(crate) fn sem_janela(c: &mut Command) {
     #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
     let _ = c;
 }

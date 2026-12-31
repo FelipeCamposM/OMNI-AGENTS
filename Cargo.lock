@@ -2784,7 +2784,7 @@ dependencies = [
 
 [[package]]
 name = "omni-agents"
-version = "0.7.20"
+version = "0.7.21"
 dependencies = [
  "base64 0.22.1",
  "omni-core",
@@ -2834,12 +2834,16 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "base64 0.22.1",
  "include_dir",
  "omni-core",
  "omni-protocol",
  "omni-rag",
  "portable-pty",
  "rand",
+ "reqwest",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
@@ -2866,6 +2870,7 @@ dependencies = [
 name = "omni-rag"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "flate2",
  "omni-core",
  "regex",

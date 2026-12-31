@@ -7,7 +7,7 @@ import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { AgentIcon } from "../components/ui/AgentIcon";
 import { OmniLogo } from "../components/ui/OmniLogo";
-import { AlertIcon, ArchiveIcon, FlagIcon, GearIcon, ArrowLeftIcon, AttachmentIcon, ChatIcon, EditIcon, FolderIcon, GitBranchIcon, NotesIcon, PlayIcon, ReloadIcon, SearchIcon, WarningIcon } from "../components/ui/PixelIcon";
+import { AlertIcon, ArchiveIcon, BlocksIcon, BookIcon, CircuitIcon, ClockIcon, FlagIcon, GearIcon, ArrowLeftIcon, AttachmentIcon, ChatIcon, EditIcon, FolderIcon, GitBranchIcon, NotesIcon, PlayIcon, ReloadIcon, SearchIcon, WarningIcon } from "../components/ui/PixelIcon";
 import { NOME_DO_AGENTE, request, requestSeMudou, esquecerVersao, actionKey, ApiError, type Comando, type Conversation, type Mensagem, type Projects, type Timeline } from "./api";
 import { AgentWorking, BlocoDeAcoes, LinhaDeAviso, LinhaDeComando, MessageBubble, PairingScreen } from "./Chat";
 import { Composer } from "./Composer";
@@ -24,11 +24,15 @@ import {
   type Anexo, EVENTO_ANEXAR, EVENTO_ARRASTANDO } from "./anexos";
 import { useRota, type Rota } from "./rota";
 import { EstudosNoCelular } from "./EstudosTardio";
+import { PaginaDoApp, PAGINAS_DO_APP } from "./PaginasDoApp";
 import { useDados } from "./useDados";
 import { usePoll } from "./usePoll";
 import { corrigir, transcrever, useVozInstalada } from "./voz";
 import { UsoDasContas } from "../web/UsoDasContas";
 import { AprovacoesDeFluxo } from "./AprovacoesDeFluxo";
+import { AvisosDoAgente } from "./AvisosDoAgente";
+import { useAvisosDeRotinasNoAparelho } from "./useAvisosDeRotinas";
+import { usePush } from "./notificacoes";
 import { IconeDoProjeto } from "./IconeDoProjeto";
 import { AjustesDoAparelho } from "./AjustesDoAparelho";
 import { useNotificacoes } from "./notificacoes";
@@ -1286,13 +1290,14 @@ const CHAVE_FILTRO = "omni-filtro";
 const urlDaConversa = (id: string) => urlDaRota({ tela: "conversa", conversa: id });
 
 /** Navegação de baixo, ao alcance do polegar: início, o que espera você e os ajustes. */
-type AbaDeBaixo = "inicio" | "atencao" | "estudos" | "ajustes";
+type AbaDeBaixo = "inicio" | "atencao" | "estudos" | "mais" | "ajustes";
 
 function BarraDeBaixo({ aba, aguardando, ir }: { aba: AbaDeBaixo; aguardando: number; ir: (aba: AbaDeBaixo) => void }) {
   const itens = [
     { id: "inicio" as const, rotulo: "Início", icone: FolderIcon },
     { id: "atencao" as const, rotulo: "Precisa de você", icone: AlertIcon },
     { id: "estudos" as const, rotulo: "Estudos", icone: FlagIcon },
+    { id: "mais" as const, rotulo: "Mais", icone: BlocksIcon },
     { id: "ajustes" as const, rotulo: "Ajustes", icone: GearIcon },
   ];
   return (
@@ -1341,6 +1346,8 @@ export function MobileApp() {
   useEffect(() => { gravarSessao(CHAVE_FILTRO, onlyAttention ? "atencao" : null); }, [onlyAttention]);
   useAreaVisivel();
   useNotificacoes(attention, carregado, urlDaConversa);
+  useAvisosDeRotinasNoAparelho();
+  usePush(urlDaConversa);
 
 
   if (semAcesso) return <main className="m-shell"><PairingScreen parear={parear} /></main>;
@@ -1354,7 +1361,8 @@ export function MobileApp() {
   const aviso = catalog ? idadeDaLista(catalog.published_at_ms) : null;
 
   const pai: Rota = rota.tela === "conversa" && conversa ? { tela: "projeto", projeto: conversa.project_id }
-    : rota.tela === "estudos" && rota.roadmap ? { tela: "estudos", secao: "roadmaps" } : { tela: "inicio" };
+    : rota.tela === "estudos" && rota.roadmap ? { tela: "estudos", secao: "roadmaps" }
+    : rota.tela === "rotinas" || rota.tela === "conhecimento" || rota.tela === "fluxos" ? { tela: "mais" } : { tela: "inicio" };
   const abrirConversa = (id: string) => ir({ tela: "conversa", conversa: id });
 
   let titulo: ReactNode = <span className="pixel-text">OMNI AGENTS</span>;
@@ -1367,6 +1375,26 @@ export function MobileApp() {
     subtitulo = <span className="truncate">Roadmaps, Pomodoro e análises</span>;
     conteudo = <EstudosNoCelular secao={rota.secao} roadmap={rota.roadmap ?? null}
       ir={(secao, roadmap) => ir(roadmap ? { tela: "estudos", secao, roadmap } : { tela: "estudos", secao })} />;
+  } else if (rota.tela === "mais") {
+    titulo = "Mais";
+    subtitulo = <span className="truncate">As páginas do app, aqui no celular</span>;
+    const icones = { fluxos: CircuitIcon, rotinas: ClockIcon, conhecimento: BookIcon };
+    conteudo = <nav className="m-mais" aria-label="Páginas do app">
+      {PAGINAS_DO_APP.map(({ id, nome, dica }) => { const Icone = icones[id]; return (
+        <button key={id} type="button" className="m-mais-item glass" onClick={() => ir({ tela: id })}>
+          <span className="m-mais-icone"><Icone aria-hidden className="h-5 w-5" /></span>
+          <span className="m-mais-texto"><strong>{nome}</strong><span>{dica}</span></span>
+        </button>); })}
+      <button type="button" className="m-mais-item glass" onClick={() => ir({ tela: "estudos", secao: "roadmaps" })}>
+        <span className="m-mais-icone"><FlagIcon aria-hidden className="h-5 w-5" /></span>
+        <span className="m-mais-texto"><strong>Estudos</strong><span>Roadmaps, mentor, Pomodoro e análises</span></span>
+      </button>
+    </nav>;
+  } else if (rota.tela === "rotinas" || rota.tela === "conhecimento" || rota.tela === "fluxos") {
+    const pagina = PAGINAS_DO_APP.find((p) => p.id === rota.tela)!;
+    titulo = pagina.nome;
+    subtitulo = <span className="truncate">{pagina.dica}</span>;
+    conteudo = <PaginaDoApp pagina={rota.tela} projetos={catalog?.projects ?? []} fechar={() => voltar({ tela: "mais" })} aoAbrirConversa={() => void refresh()} />;
   } else if (rota.tela === "ajustes") {
     titulo = "Ajustes";
     subtitulo = <span className="truncate">Avisos e conexão deste aparelho</span>;
@@ -1455,6 +1483,7 @@ export function MobileApp() {
         </button>
       </div>
       </Saudacao>
+      <AvisosDoAgente />
       <AprovacoesDeFluxo />
       <label className="m-busca-caixa">
         <SearchIcon aria-hidden className="m-busca-lupa" />
@@ -1496,10 +1525,12 @@ export function MobileApp() {
     </>;
   }
 
-  const aba: AbaDeBaixo = rota.tela === "ajustes" ? "ajustes" : rota.tela === "estudos" ? "estudos" : rota.tela === "inicio" && onlyAttention ? "atencao" : "inicio";
+  const aba: AbaDeBaixo = rota.tela === "ajustes" ? "ajustes" : rota.tela === "estudos" ? "estudos"
+    : rota.tela === "mais" || rota.tela === "rotinas" || rota.tela === "conhecimento" || rota.tela === "fluxos" ? "mais" : rota.tela === "inicio" && onlyAttention ? "atencao" : "inicio";
   const irPelaBarra = (destino: typeof aba) => {
     setQuery("");
     if (destino === "ajustes") { if (rota.tela !== "ajustes") ir({ tela: "ajustes" }); return; }
+    if (destino === "mais") { if (rota.tela !== "mais") ir({ tela: "mais" }); return; }
     if (destino === "estudos") { if (rota.tela !== "estudos") ir({ tela: "estudos", secao: "roadmaps" }); return; }
     setOnlyAttention(destino === "atencao");
     if (rota.tela !== "inicio") ir({ tela: "inicio" });

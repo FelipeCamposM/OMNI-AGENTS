@@ -174,9 +174,11 @@ fn escolha_numerada(text: &str) -> Option<Escolha> {
     }).or_else(|| {
         // Revisão no fim de várias perguntas ("Submit answers / Cancel") vem sem rodapé: a caixa vai
         // até a última opção depois de "Ready to submit your answers?".
-        let pronto = linhas.iter().rposition(|l| l.trim() == "Ready to submit your answers?")?;
+        // Login expirado do Claude ("Your login expired… Select login method:") também vem sem rodapé.
+        let pronto = linhas.iter().rposition(|l| matches!(l.trim(), "Ready to submit your answers?" | "Select login method:"))?;
         (pronto + 1..linhas.len()).filter(|&i| opcao(linhas[i]).is_some()).last().map(|i| i + 1)
     })?;
+    let login = linhas[..rodape].iter().any(|l| l.trim() == "Select login method:");
     // A caixa começa na borda acima da opção 1: a pergunta do agente (AskUserQuestion) tem outra
     // borda antes de "Chat about this", e começar na última deixava só essa opção.
     let um = linhas[..rodape].iter().rposition(|l| opcao(l).is_some_and(|o| o.numero == 1))?;
@@ -236,7 +238,21 @@ fn escolha_numerada(text: &str) -> Option<Escolha> {
         .map_or(pergunta, |(_, texto)| texto).to_owned();
     let detalhe = textos.collect::<Vec<_>>().join("\n");
     let previa = linhas[um..].iter().take(rodape + 1 - um).any(|l| l.contains("to add notes"));
-    Some(Escolha { pergunta, detalhe: (!detalhe.is_empty()).then_some(detalhe), opcoes, multipla, etapas, previa, setas: None })
+    // Menu de login: "Claude account with subscription · Individual, Team…" vira rótulo + explicação, e
+    // a resposta anda com as setas a partir da marcada (`❯`) e confirma com Enter, que vale em qualquer
+    // menu do Ink — o número sozinho não é garantido nesta tela.
+    // A tela de login pode vir sem borda em cima, e aí a "pergunta" pegaria o histórico de antes dela.
+    let (pergunta, detalhe) = if login {
+        ("Login".to_owned(), linhas[..um].iter().rev().map(|l| l.trim()).find(|l| l.contains("login") && l.ends_with('.')).unwrap_or("").to_owned())
+    } else { (pergunta, detalhe) };
+    let (opcoes, setas) = if login {
+        let marcada = linhas[um..rodape].iter().find(|l| l.trim_start().starts_with('❯')).and_then(|l| opcao(l)).map_or(1, |o| o.numero);
+        (opcoes.into_iter().map(|o| match o.rotulo.split_once(" · ") {
+            Some((rotulo, descricao)) => Opcao { rotulo: rotulo.trim().to_owned(), descricao: Some(descricao.trim().to_owned()), ..o },
+            None => o,
+        }).collect(), Some(marcada))
+    } else { (opcoes, None) };
+    Some(Escolha { pergunta, detalhe: (!detalhe.is_empty()).then_some(detalhe), opcoes, multipla, etapas, previa, setas })
 }
 
 /// Campo do Cursor Agent (2026.10.22): a última linha `→ …`. Vazio ele mostra a dica
@@ -292,12 +308,50 @@ fn cancelavel(texto: &str) -> bool {
 /// Turno parado com texto sobrando no campo: o Esc antes de a CLI ler o prompt devolve o texto ao
 /// campo, e campo com texto não passa no `ready` ("não reconhecida" até alguém apagar no PC).
 pub fn sobra_no_campo(screen: &vt100::Screen, provider: &str) -> bool {
-    let text = screen.contents();
+    // Linha a linha, não `contents()`: ao devolver o texto depois do Esc, o Claude 2.1.337 desenha a
+    // borda de cima até a última coluna e emenda o campo pela quebra automática. O `contents()` junta
+    // as duas ("────❯ responda"), o `❯` sai do começo da linha e o texto ficava preso no campo.
+    let text = linha_a_linha(screen);
     let turno = area_do_turno(&text);
     matches!(provider, "claude" | "codex") && screen.bracketed_paste() && !composer_vazio(screen)
         && turno.lines().any(|l| { let l = l.trim_start(); l.starts_with('❯') || l.starts_with('›') })
         && !turno_na_tela(&text) && !cancelavel(&text)
         && approval(&text,provider).is_none()
+}
+
+/// Espera entre leituras da tela no "parar".
+const PARAR_PASSO_MS: u64 = 150;
+/// ~1,5 s: o que o Esc tem para encerrar o turno antes do Ctrl+C.
+const PARAR_ESPERA_ESC: usize = 10;
+/// ~3 s depois do Ctrl+C. Passando disso, o agente não parou e a resposta diz isso.
+const PARAR_ESPERA_CTRL_C: usize = 20;
+/// ~1,5 s de campo livre seguido para dar a parada por terminada.
+const PARAR_LIVRE: usize = 10;
+/// Limite do laço inteiro, para quem só tem o Esc.
+const PARAR_PASSOS: usize = 50;
+
+/// O laço do "parar", depois do Esc: apaga o prompt que a CLI devolveu ao campo e, no Claude, manda um
+/// Ctrl+C se o Esc não encerrou o turno. `ler` dá `(agente ativo, campo livre, texto sobrando)`.
+/// Devolve se apagou algo. Separado das sessões para a `sonda_parar` rodar o mesmo laço na CLI real.
+pub fn laco_de_parar(provider: &str, ler: &dyn Fn() -> Option<(bool, bool, bool)>, escrever: &dyn Fn(&str)) -> bool {
+    let (mut limpou, mut livre, mut ctrl_c_em) = (false, 0, None);
+    // ponytail: Ctrl+U apaga até o começo da linha; texto de várias linhas leva um por linha, daí o laço.
+    // Parar logo depois de enviar: o campo aparece vazio por um instante e só depois a CLI devolve
+    // o texto (ou a colagem ainda chega). Por isso só sai com o campo livre por ~1,5 s seguidos.
+    for passo in 1..=PARAR_PASSOS {
+        std::thread::sleep(Duration::from_millis(PARAR_PASSO_MS));
+        let Some((ativo, pronto, sobra)) = ler() else { break };
+        if !ativo && pronto { livre += 1; if livre >= PARAR_LIVRE { break; } continue; }
+        livre = 0;
+        if sobra { limpou = true; escrever("\x15"); }
+        if !ativo { continue; }
+        match ctrl_c_em {
+            None if provider == "claude" && passo >= PARAR_ESPERA_ESC => { ctrl_c_em = Some(passo); escrever("\x03"); }
+            Some(enviado) if passo - enviado >= PARAR_ESPERA_CTRL_C => break,
+            _ => {}
+        }
+    }
+    limpou
 }
 
 /// Onde a CLI escreve o "esc to interrupt": a linha de status logo acima do campo (`✻ Mulling… (esc
@@ -1209,6 +1263,16 @@ mod tests {
         // O campo do Claude (`❯` entre bordas) não é menu.
         assert_eq!(escolha("────────────\n❯ oi\n────────────\n  ? for shortcuts · ↑ history · enter send · esc\n"), None);
     }
+    /// Login expirado (texto colado pelo usuário, 2.1.33x): menu numerado sem rodapé.
+    #[test] fn login_expirado_vira_escolha() {
+        let tela = "● resposta anterior\n\n Login\n\n  Your login expired. Sign in again to continue.\n\n  Select login method:\n\n  ❯ 1. Claude account with subscription · Individual, Team, or Enterprise\n    2. Anthropic Console account · API usage billing\n    3. 3rd-party platform · Bedrock, Microsoft Foundry, Google Vertex AI\n\n";
+        let menu = escolha(tela).expect("menu de login");
+        assert_eq!(menu.pergunta, "Login");
+        assert_eq!(menu.detalhe.as_deref(), Some("Your login expired. Sign in again to continue."));
+        assert_eq!(menu.opcoes.iter().map(|o| o.rotulo.as_str()).collect::<Vec<_>>(), vec!["Claude account with subscription", "Anthropic Console account", "3rd-party platform"]);
+        assert_eq!(menu.opcoes[1].descricao.as_deref(), Some("API usage billing"));
+        assert_eq!(menu.setas, Some(1));
+    }
     #[test] fn shell_com_filho_vivo_conta_como_ocupado() {
         let mut filho = if cfg!(windows) {
             std::process::Command::new("cmd").args(["/c", "ping -n 4 127.0.0.1 >nul"]).spawn()
@@ -1429,6 +1493,16 @@ Ready to submit your answers?
         let mut vazio = Interaction::new(5,60);
         vazio.parser.process("\x1b[?2004h\u{276f}\u{a0}".as_bytes());
         assert!(!sobra_no_campo(vazio.parser.screen(),"claude"));
+    }
+
+    /// Capturado na 2.1.337 (`sonda_parar`): depois do Esc o campo volta emendado na borda de cima pela
+    /// quebra automática da linha, e numa sessão nova não há outro `❯` na tela para salvar a detecção.
+    #[test] fn prompt_devolvido_com_a_borda_emendada_conta_como_sobra() {
+        let mut tela = Interaction::new(8,120);
+        tela.parser.process(format!("\x1b[?2004h Claude Code v2.1.337\r\n\r\n{}\u{276f}\u{a0}responda so: oi\r\n{}\r\n  ⏵⏵ auto mode on (shift+tab to cycle)\x1b[4;18H",
+            "─".repeat(120), "─".repeat(120)).as_bytes());
+        assert!(tela.parser.screen().contents().contains("─❯"), "a captura emenda as linhas no contents()");
+        assert!(sobra_no_campo(tela.parser.screen(),"claude"));
     }
 
     fn tela_do_claude(acima: &str, rodape: &str) -> String {
@@ -1748,6 +1822,70 @@ mod sonda {
             println!("=== salvo em {}", destino.display());
         }
         let _ = escritor.write_all(b"\x1b"); std::thread::sleep(Duration::from_millis(500));
+        let _ = filho.kill();
+    }
+
+    /// Sonda do "parar logo depois de enviar": cola um pedido curto, manda o Enter e o Esc `OMNI_SONDA_ATRASOS`
+    /// ms depois (separados por `|`), e grava em `OMNI_SONDA_SAIDA` cada tela diferente com o que o engine
+    /// acha dela (`ready`, `sobra_no_campo`, trabalhando).
+    #[test]
+    #[ignore = "abre a CLI real e gasta um pouco de uso da conta"]
+    fn sonda_parar() {
+        let pty = native_pty_system().openpty(PtySize { rows: 40, cols: 120, pixel_width: 0, pixel_height: 0 }).unwrap();
+        let mut comando = CommandBuilder::new("claude.exe");
+        comando.cwd(std::env::var("OMNI_SONDA_CWD").unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned()));
+        let mut filho = pty.slave.spawn_command(comando).unwrap();
+        let parser = Arc::new(Mutex::new(vt100::Parser::new(40, 120, 0)));
+        let mut leitor = pty.master.try_clone_reader().unwrap();
+        let escritor = Arc::new(Mutex::new(pty.master.take_writer().unwrap()));
+        let (p, e) = (parser.clone(), escritor.clone());
+        // ConPTY pergunta a posição do cursor (ESC[6n): responde na hora, como o xterm.
+        std::thread::spawn(move || { let mut buf = [0u8; 8192]; while let Ok(n) = leitor.read(&mut buf) { if n == 0 { break; }
+            for _ in 0..buf[..n].windows(4).filter(|w| *w == b"\x1b[6n").count() { let _ = e.lock().unwrap().write_all(b"\x1b[1;1R"); }
+            p.lock().unwrap().process(&super::sem_substituto(&buf[..n])); } });
+        let escrever = |b: &[u8]| { let mut w = escritor.lock().unwrap(); let _ = w.write_all(b); let _ = w.flush(); };
+        let pronto = || super::ready(parser.lock().unwrap().screen(), "claude");
+        let esperar_pronto = |segundos: u64| { let fim = Instant::now() + Duration::from_secs(segundos);
+            while Instant::now() < fim { if pronto() { return true; }
+                let tela = parser.lock().unwrap().screen().contents();
+                if tela.contains("trust") && tela.contains("1. Yes") { escrever(b"\r"); }
+                std::thread::sleep(Duration::from_millis(200)); } false };
+        assert!(esperar_pronto(60), "o Claude não ficou pronto:\n{}", parser.lock().unwrap().screen().contents());
+        let mut saida = String::new();
+        for atraso in std::env::var("OMNI_SONDA_ATRASOS").unwrap_or_else(|_| "0|300".into()).split('|').filter_map(|a| a.parse::<u64>().ok()) {
+            escrever(b"\x1b[200~responda so: oi\x1b[201~");
+            let fim = Instant::now() + Duration::from_millis(1200);
+            while composer_vazio(parser.lock().unwrap().screen()) && Instant::now() < fim { std::thread::sleep(Duration::from_millis(30)); }
+            std::thread::sleep(Duration::from_millis(80));
+            escrever(b"\r");
+            std::thread::sleep(Duration::from_millis(atraso));
+            escrever(b"\x1b");
+            let inicio = Instant::now();
+            let registro = std::cell::RefCell::new((String::new(), String::new()));
+            let olhar = || { let p = parser.lock().unwrap(); let (tela, t) = (p.screen().contents(), p.screen());
+                let estado = (super::ainda_trabalhando(&tela), super::ready(t, "claude"), super::sobra_no_campo(t, "claude"));
+                let mut r = registro.borrow_mut();
+                if tela != r.1 {
+                    let linha = format!("\n===== atraso {atraso} ms, +{} ms: trabalhando={} ready={} sobra={} cursor={:?} =====\n{tela}\n",
+                        inicio.elapsed().as_millis(), estado.0, estado.1, estado.2, t.cursor_position());
+                    r.0.push_str(&linha); r.1 = tela;
+                }
+                estado };
+            // O mesmo laço do engine (`laco_de_parar`), anotando cada tecla que ele manda.
+            let limpou = super::laco_de_parar("claude", &|| Some(olhar()),
+                &|t| { registro.borrow_mut().0.push_str(&format!("\n>>>>> +{} ms tecla {t:?}\n", inicio.elapsed().as_millis())); escrever(t.as_bytes()); });
+            registro.borrow_mut().0.push_str(&format!("\n>>>>> laço terminou em +{} ms, limpou={limpou}\n", inicio.elapsed().as_millis()));
+            let fim = Instant::now() + Duration::from_secs(4);
+            while Instant::now() < fim { olhar(); std::thread::sleep(Duration::from_millis(100)); }
+            let (r, _) = registro.into_inner();
+            saida.push_str(&r);
+            // Limpa o que sobrou para a próxima rodada.
+            for _ in 0..4 { if pronto() { break; } escrever(b"\x15"); std::thread::sleep(Duration::from_millis(300)); }
+            esperar_pronto(20);
+        }
+        std::fs::write(std::env::var("OMNI_SONDA_SAIDA").unwrap(), &saida).unwrap();
+        escrever(b"\x03"); std::thread::sleep(Duration::from_millis(300)); escrever(b"\x03");
+        std::thread::sleep(Duration::from_millis(500));
         let _ = filho.kill();
     }
 }

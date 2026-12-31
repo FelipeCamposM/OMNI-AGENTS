@@ -36,7 +36,7 @@ Responda SOMENTE com JSON: {\"notes\":[...]}, vazio ({\"notes\":[]}) quando nada
 Cada nota: {\"op\":\"write\"|\"append\",\"slug\":\"<slug existente, só com append>\",\"title\":\"<curto e específico>\",\"body\":\"<2 a 6 linhas>\",\"tags\":[\"até 3\"]}.
 Use append quando o assunto já tem nota na lista; write só para assunto novo. Escreva no idioma da conversa.";
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Nota {
     pub slug: String,
     pub titulo: String,
@@ -45,6 +45,13 @@ pub struct Nota {
     pub projeto: String,
     pub origem: String,
     pub conversa: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct NotaNaTela {
+    #[serde(flatten)]
+    pub nota: Nota,
+    pub atualizado_ms: i64,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -111,6 +118,13 @@ impl Base {
         let Some(mut nota) = self.nota(slug) else { return Ok(false) };
         nota.corpo = format!("{}\n\n{}", nota.corpo.trim_end(), texto.trim());
         self.gravar_nota(&nota).map(|_| true)
+    }
+
+    /// Todas as notas, para a tela de notas (lista e grafo). Mais novas primeiro.
+    pub fn todas_as_notas(&self) -> Vec<NotaNaTela> {
+        let Ok(mut pedido) = self.banco.prepare("select slug, titulo, corpo, tags, projeto, origem, conversa, atualizado_ms from notas order by atualizado_ms desc") else { return Vec::new() };
+        let Ok(linhas) = pedido.query_map([], |linha| Ok(NotaNaTela { nota: nota_da_linha(linha)?, atualizado_ms: linha.get(7)? })) else { return Vec::new() };
+        linhas.flatten().collect()
     }
 
     pub fn total_de_notas(&self) -> i64 {

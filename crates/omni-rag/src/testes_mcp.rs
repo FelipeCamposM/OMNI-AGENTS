@@ -441,3 +441,74 @@ fn listar_conversas_filtra_pelo_titulo_e_mostra_o_projeto() {
     assert!(texto.contains("a · Boleto · Central"), "{texto}");
     assert!(!texto.contains("Outra"));
 }
+
+#[test]
+fn criar_tarefa_acrescenta_no_fim_sem_mexer_nas_outras() {
+    let (porta, pedidos) = engine_falso(vec![
+        ("GET /tarefas", 200, json!([{"id": "velha", "texto": "Antiga", "feita": true, "prazo": null}])),
+        ("POST /tarefas", 200, json!([])),
+    ]);
+    let local = ambiente(porta);
+    let texto = crate::mcp::criar_tarefa(&local.contexto, &json!({"texto": "  Revisar o grafo  "})).expect("criou");
+    assert!(texto.contains("Revisar o grafo"), "{texto}");
+    let gravado = pedidos.lock().expect("pedidos").iter().find(|p| p["method"] == "POST").cloned().expect("post");
+    let lista: Value = serde_json::from_str(gravado["body"].as_str().expect("corpo")).expect("json");
+    assert_eq!(lista[0]["id"], "velha");
+    assert_eq!(lista[1]["texto"], "Revisar o grafo");
+    assert_eq!(lista[1]["feita"], false);
+    assert!(lista[1]["id"].as_str().unwrap().starts_with("todo-"));
+    assert!(crate::mcp::criar_tarefa(&local.contexto, &json!({"texto": "  "})).is_err());
+}
+
+#[test]
+fn registrar_grava_uma_linha_por_ferramenta() {
+    let local = ambiente(1);
+    std::fs::create_dir_all(&local.contexto.pasta_do_engine).unwrap();
+    crate::mcp::registrar(&local.contexto, "criar_tarefa", &Ok("Tarefa criada".into()));
+    crate::mcp::registrar(&local.contexto, "agendar", &Err("falhou".into()));
+    let texto = std::fs::read_to_string(local.contexto.pasta_do_engine.join("agente-registro.jsonl")).unwrap();
+    let linhas: Vec<Value> = texto.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(linhas.len(), 2);
+    assert_eq!((linhas[0]["ferramenta"].as_str(), linhas[0]["ok"].as_bool()), (Some("criar_tarefa"), Some(true)));
+    assert_eq!((linhas[1]["ferramenta"].as_str(), linhas[1]["ok"].as_bool()), (Some("agendar"), Some(false)));
+}
+
+#[test]
+fn perguntar_no_celular_devolve_a_resposta_do_usuario() {
+    let (porta, pedidos) = engine_falso(vec![
+        ("POST /agente/avisos", 200, json!({"id": "aviso-1"})),
+        ("GET /agente/avisos/aviso-1", 200, json!({"id": "aviso-1", "resposta": "Pode subir"})),
+    ]);
+    let local = ambiente(porta);
+    let texto = crate::mcp_agente::chamar(&local.contexto, "perguntar_no_celular", &json!({"pergunta": "Subo a versão?", "opcoes": ["Sim", "Não"]}))
+        .expect("ferramenta").expect("respondeu");
+    assert!(texto.contains("Pode subir"), "{texto}");
+    let criado = pedidos.lock().unwrap().iter().find(|p| p["method"] == "POST").cloned().expect("post");
+    let corpo: Value = serde_json::from_str(criado["body"].as_str().unwrap()).unwrap();
+    assert_eq!((corpo["tipo"].as_str(), corpo["opcoes"][1].as_str()), (Some("pergunta"), Some("Não")));
+}
+
+#[test]
+fn roadmap_e_flashcards_vao_para_os_arquivos_dos_estudos() {
+    let local = ambiente(1);
+    let chamar = |nome: &str, args: Value| crate::mcp_agente::chamar(&local.contexto, nome, &args).expect("ferramenta");
+    let criado = chamar("criar_roadmap", json!({"nome": "Rust", "objetivo": "Escrever CLIs", "modulos": [
+        {"titulo": "Base", "etapas": [{"titulo": "Ownership", "minutos": 30}, {"titulo": ""}]},
+        {"titulo": "Vazio", "etapas": []}
+    ]})).expect("criou");
+    assert!(criado.contains("1 etapas"), "{criado}");
+    let raiz = local.contexto.pasta_do_engine.join(omni_core::roadmaps::PASTA);
+    let item = omni_core::roadmaps::listar(&raiz).into_iter().next().expect("na lista");
+    assert_eq!(item.meta["fase"], "ativo");
+    let plano: Value = serde_json::from_str(&omni_core::roadmaps::ler(&raiz, &item.id, "plano.json").unwrap().unwrap()).unwrap();
+    assert_eq!(plano["modulos"].as_array().unwrap().len(), 1);
+
+    let feito = chamar("criar_flashcards", json!({"roadmap": "rust", "etapa": "owner", "cards": [
+        {"frente": "O que é borrow?", "verso": "Empréstimo de referência"}, {"frente": "sem verso"}
+    ]})).expect("cards");
+    assert!(feito.starts_with("1 flashcards"), "{feito}");
+    let cards: Value = serde_json::from_str(&omni_core::roadmaps::ler(&raiz, &item.id, "cards.json").unwrap().unwrap()).unwrap();
+    assert_eq!(cards["cards"][0]["etapaId"], "e-1-1");
+    assert!(cards["cards"][0]["fsrs"]["due"].as_str().unwrap().ends_with('Z'));
+    assert!(chamar("criar_flashcards", json!({"roadmap": "python", "cards": [{"frente": "a", "verso": "b"}]})).unwrap_err().contains("Rust"));
+}

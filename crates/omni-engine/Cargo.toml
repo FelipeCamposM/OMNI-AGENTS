@@ -23,6 +23,12 @@ include_dir = "0.7"
 # Voz: transcrição local (whisper.cpp). O modelo é baixado à parte, só se a pessoa quiser.
 whisper-rs = "0.16"
 sha2 = "0.10"
+# Web Push (`mobile_push.rs`): VAPID e aes128gcm com o ring, entrega com o reqwest. Todos já vêm na
+# árvore pelo rustls/updater do app; mesmas features do src-tauri (sem aws-lc).
+ring = "0.17"
+base64 = "0.22"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }

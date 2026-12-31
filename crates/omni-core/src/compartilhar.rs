@@ -290,6 +290,114 @@ fn codex(de: &Path, para: &Path) -> Levado {
     levado
 }
 
+/// Um MCP global na forma que as três CLIs entendem: comando (stdio) ou URL (http/sse).
+#[derive(Debug, Default, PartialEq)]
+struct DefinicaoDeMcp { tipo: String, command: Option<String>, args: Vec<Value>, env: Map<String, Value>, url: Option<String>, headers: Map<String, Value> }
+
+const IAS_COM_MCP: [&str; 3] = ["claude", "codex", "cursor"];
+
+fn arquivo_json_de_mcp(perfil: &crate::Profile) -> std::path::PathBuf {
+    if perfil.provider == "claude" { crate::usage::claude_state_path(perfil) } else { Path::new(&perfil.config_dir).join("mcp.json") }
+}
+
+fn definicao_do_json(srv: &Value) -> Option<DefinicaoDeMcp> {
+    let texto = |chave: &str| srv.get(chave).and_then(Value::as_str).map(str::to_owned);
+    let mapa = |chave: &str| srv.get(chave).and_then(Value::as_object).cloned().unwrap_or_default();
+    let url = texto("url");
+    let command = texto("command");
+    if url.is_none() && command.is_none() { return None; }
+    let tipo = texto("type").filter(|t| t == "sse" || t == "http").unwrap_or_else(|| if url.is_some() { "http".into() } else { "stdio".into() });
+    Some(DefinicaoDeMcp { tipo, command, args: srv.get("args").and_then(Value::as_array).cloned().unwrap_or_default(), env: mapa("env"), url, headers: mapa("headers") })
+}
+
+fn definicao_do_codex(config_dir: &Path, nome: &str) -> Option<DefinicaoDeMcp> {
+    let config: toml::Table = fs::read_to_string(config_dir.join("config.toml")).ok()?.parse().ok()?;
+    let srv = config.get("mcp_servers")?.get(nome)?;
+    let como_json = serde_json::to_value(srv).ok()?;
+    let mut definicao = definicao_do_json(&como_json)?;
+    definicao.headers = como_json.get("http_headers").and_then(Value::as_object).cloned().unwrap_or_default();
+    Some(definicao)
+}
+
+/// Leva um MCP global de uma conta para a conta principal de cada uma das outras IAs (Claude, Codex,
+/// Cursor): cadastra uma vez, vale em todas. Mesmo nome lá é substituído. Devolve as IAs que receberam.
+pub fn levar_mcp_para_as_outras_ias(dir: &Path, provider: &str, conta_id: &str, nome: &str) -> Result<Vec<String>, String> {
+    let perfis = crate::profiles(dir);
+    let origem = perfis.iter().find(|p| p.id == conta_id && p.provider == provider).ok_or("Conta não encontrada.")?;
+    let definicao = match provider {
+        "codex" => definicao_do_codex(Path::new(&origem.config_dir), nome),
+        _ => ler(&arquivo_json_de_mcp(origem)).and_then(|dados| definicao_do_json(dados.get("mcpServers")?.get(nome)?)),
+    }.ok_or("Não achei esse MCP entre os globais da conta.")?;
+    let mut levado = Vec::new();
+    for alvo in IAS_COM_MCP.iter().filter(|ia| **ia != provider) {
+        let Some(perfil) = principal(dir, alvo) else { continue };
+        if *alvo == "codex" { gravar_no_codex(Path::new(&perfil.config_dir), nome, &definicao)?; }
+        else { gravar_no_json(&arquivo_json_de_mcp(&perfil), alvo, nome, &definicao); }
+        levado.push((*alvo).to_owned());
+    }
+    if levado.is_empty() { return Err("Nenhuma outra IA cadastrada no OMNI para receber.".into()); }
+    Ok(levado)
+}
+
+fn gravar_no_json(caminho: &Path, ia: &str, nome: &str, d: &DefinicaoDeMcp) {
+    let antes = ler(caminho);
+    let mut dados = antes.clone().filter(Value::is_object).unwrap_or_else(|| Value::Object(Map::new()));
+    let mut srv = Map::new();
+    // O Claude quer `type`; o Cursor deduz pelo campo (`command` ou `url`).
+    if ia == "claude" { srv.insert("type".into(), Value::String(d.tipo.clone())); }
+    match (&d.url, &d.command) {
+        (Some(url), _) => {
+            srv.insert("url".into(), Value::String(url.clone()));
+            if !d.headers.is_empty() { srv.insert("headers".into(), Value::Object(d.headers.clone())); }
+        }
+        (None, Some(command)) => {
+            srv.insert("command".into(), Value::String(command.clone()));
+            srv.insert("args".into(), Value::Array(d.args.clone()));
+            if !d.env.is_empty() { srv.insert("env".into(), Value::Object(d.env.clone())); }
+        }
+        (None, None) => return,
+    }
+    let mapa = dados.as_object_mut().expect("objeto");
+    let servidores = mapa.entry("mcpServers").or_insert_with(|| Value::Object(Map::new()));
+    if !servidores.is_object() { *servidores = Value::Object(Map::new()); }
+    servidores.as_object_mut().expect("objeto").insert(nome.to_owned(), Value::Object(srv));
+    gravar_se_mudou(caminho, &antes, &dados);
+}
+
+fn gravar_no_codex(config_dir: &Path, nome: &str, d: &DefinicaoDeMcp) -> Result<(), String> {
+    use toml_edit::{value, Array, DocumentMut, InlineTable, Item, Table};
+    let caminho = config_dir.join("config.toml");
+    let antes = fs::read_to_string(&caminho).unwrap_or_default();
+    let mut doc = antes.parse::<DocumentMut>().map_err(|_| "O config.toml do Codex está inválido; não mexi nele.")?;
+    let tabela_de = |mapa: &Map<String, Value>| {
+        let mut t = InlineTable::new();
+        for (k, v) in mapa { if let Some(v) = v.as_str() { t.insert(k, v.into()); } }
+        t
+    };
+    let mut srv = Table::new();
+    match (&d.url, &d.command) {
+        (Some(url), _) => {
+            srv["url"] = value(url.as_str());
+            if !d.headers.is_empty() { srv["http_headers"] = value(tabela_de(&d.headers)); }
+        }
+        (None, Some(command)) => {
+            srv["command"] = value(command.as_str());
+            srv["args"] = value(d.args.iter().filter_map(Value::as_str).collect::<Array>());
+            if !d.env.is_empty() { srv["env"] = value(tabela_de(&d.env)); }
+        }
+        (None, None) => return Ok(()),
+    }
+    if doc.get("mcp_servers").and_then(Item::as_table_like).is_none() {
+        let mut nova = Table::new();
+        nova.set_implicit(true);
+        doc.insert("mcp_servers", Item::Table(nova));
+    }
+    doc["mcp_servers"][nome] = Item::Table(srv);
+    let depois = doc.to_string();
+    if depois != antes { gravar_atomico(&caminho, depois.as_bytes()); }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,5 +546,29 @@ mod tests {
         assert!(texto.contains("\n[mcp_servers.repl]\ncommand = \"node\"\n") && !texto.contains("[mcp_servers]\n"), "{texto}");
         assert!(tabela["mcp_servers"]["repl"].is_table());
         assert_eq!(tabela["plugins"]["notion@curated"]["enabled"].as_bool(), Some(true));
+    }
+
+    #[test]
+    fn mcp_de_uma_ia_vai_para_as_outras_duas() {
+        let raiz = tempfile::tempdir().unwrap();
+        let (claude, codex, cursor) = (raiz.path().join("home/.claude"), raiz.path().join("codex"), raiz.path().join("cursor"));
+        for pasta in [&claude, &codex, &cursor] { fs::create_dir_all(pasta).unwrap(); }
+        fs::write(raiz.path().join("profiles.json"), json!({"profiles":[
+            {"id":"c","provider":"claude","name":"Claude","config_dir":claude.to_string_lossy(),"builtin":true,"created_at_ms":1},
+            {"id":"x","provider":"codex","name":"Codex","config_dir":codex.to_string_lossy(),"builtin":true,"created_at_ms":1},
+            {"id":"u","provider":"cursor","name":"Cursor","config_dir":cursor.to_string_lossy(),"builtin":true,"created_at_ms":1}
+        ]}).to_string()).unwrap();
+        fs::write(raiz.path().join("home/.claude.json"), json!({"mcpServers":{"omni":{"type":"stdio","command":"omni-rag","args":["mcp"],"env":{"A":"1"}}}}).to_string()).unwrap();
+        fs::write(codex.join("config.toml"), "# minha config\nmodel = \"gpt\"\n").unwrap();
+        let levado = levar_mcp_para_as_outras_ias(raiz.path(), "claude", "c", "omni").unwrap();
+        assert_eq!(levado, vec!["codex", "cursor"]);
+        let toml = fs::read_to_string(codex.join("config.toml")).unwrap();
+        assert!(toml.contains("# minha config") && toml.contains("[mcp_servers.omni]") && toml.contains("command = \"omni-rag\""), "{toml}");
+        let cursor_json: Value = serde_json::from_str(&fs::read_to_string(cursor.join("mcp.json")).unwrap()).unwrap();
+        assert_eq!(cursor_json["mcpServers"]["omni"]["args"][0], "mcp");
+        assert!(cursor_json["mcpServers"]["omni"].get("type").is_none());
+        // E de volta: o que está no Codex chega ao Claude com `type`.
+        assert_eq!(definicao_do_codex(&codex, "omni").unwrap().env["A"], "1");
+        assert!(levar_mcp_para_as_outras_ias(raiz.path(), "claude", "c", "nao-existe").is_err());
     }
 }

@@ -88,7 +88,8 @@ export function ouvir(aoTexto: (falado: string) => void, aoFim: (erro: string | 
   const escuta = {
     atual: null as Reconhecedor | null,
     parar: () => { ativo = false; escuta.atual?.stop(); },
-    cancelar: () => { ativo = false; if (escuta.atual) { escuta.atual.onend = null; escuta.atual.abort(); } },
+    // Solta tudo: resultado atrasado depois do envio não pode reescrever o campo.
+    cancelar: () => { ativo = false; if (escuta.atual) { escuta.atual.onend = null; escuta.atual.onresult = null; escuta.atual.abort(); } },
   };
   iniciar();
   return escuta;

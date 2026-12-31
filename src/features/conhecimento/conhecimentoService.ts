@@ -1,4 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import { dentroDoApp, peloEngine } from "../../lib/dentroDoApp";
+import { request } from "../../mobile/api";
+import type { NotaDaMemoria } from "./grafoDeNotas";
 
 export interface FonteDeConhecimento {
   id: number;
@@ -19,20 +22,25 @@ export interface ResultadoDeBusca {
   resumo: string;
 }
 
-export const listarFontes = () => invoke<FonteDeConhecimento[]>("rag_listar");
+const app = dentroDoApp;
+export const listarFontes = () => app() ? invoke<FonteDeConhecimento[]>("rag_listar") : peloEngine<FonteDeConhecimento[]>("/conhecimento/fontes");
 export const adicionarArquivos = (caminhos: string[]) => invoke<void>("rag_adicionar", { caminhos });
-export const removerFonte = (id: number) => invoke<void>("rag_remover", { id });
-export const buscarConhecimento = (consulta: string) => invoke<ResultadoDeBusca[]>("rag_buscar", { consulta });
-export const claudeUsaABase = () => invoke<boolean>("rag_claude_ligado");
-export const ligarBaseNoClaude = (ligado: boolean) => invoke<void>("rag_claude_ligar", { ligado });
+/** Web e celular: o arquivo vai para o PC (pasta do engine) e entra na base lá. */
+export const enviarArquivo = (arquivo: File) => request(`/conhecimento/enviar?nome=${encodeURIComponent(arquivo.name)}`,
+  { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: arquivo, signal: AbortSignal.timeout(300_000) });
+export const removerFonte = (id: number) => app() ? invoke<void>("rag_remover", { id }) : peloEngine<void>("/conhecimento/remover", { id });
+export const buscarConhecimento = (consulta: string) => app() ? invoke<ResultadoDeBusca[]>("rag_buscar", { consulta }) : peloEngine<ResultadoDeBusca[]>(`/conhecimento/buscar?q=${encodeURIComponent(consulta)}`);
+export const claudeUsaABase = () => app() ? invoke<boolean>("rag_claude_ligado") : peloEngine<boolean>("/conhecimento/claude");
+export const ligarBaseNoClaude = (ligado: boolean) => app() ? invoke<void>("rag_claude_ligar", { ligado }) : peloEngine<void>("/conhecimento/claude", { ligado });
 
 export interface EstadoDaMemoria {
   ligada: boolean;
   notas: number;
 }
 
-export const estadoDaMemoria = () => invoke<EstadoDaMemoria>("rag_memoria_estado");
-export const ligarMemoria = (ligada: boolean) => invoke<void>("rag_memoria_ligar", { ligada });
+export const estadoDaMemoria = () => app() ? invoke<EstadoDaMemoria>("rag_memoria_estado") : peloEngine<EstadoDaMemoria>("/conhecimento/memoria");
+export const listarNotas = () => app() ? invoke<NotaDaMemoria[]>("rag_notas") : peloEngine<NotaDaMemoria[]>("/conhecimento/notas");
+export const ligarMemoria = (ligada: boolean) => app() ? invoke<void>("rag_memoria_ligar", { ligada }) : peloEngine<void>("/conhecimento/memoria", { ligada });
 
 export function tamanhoLegivel(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

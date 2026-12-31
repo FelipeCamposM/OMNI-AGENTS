@@ -191,7 +191,8 @@ export function ExtensoesSettings({ projectPath, fonte: fonteRecebida }: {
                 <span className="ext-contagem">{conta[tipoAtual].length}</span>
               </header>
             )}
-            {tipoAtual === "mcps" && <ListaDeMcps mcps={conta.mcps} projectPath={projectPath} vazio={COMO_ADICIONAR[ia].mcps} buscar={fonte.icone} />}
+            {tipoAtual === "mcps" && <ListaDeMcps mcps={conta.mcps} projectPath={projectPath} vazio={COMO_ADICIONAR[ia].mcps} buscar={fonte.icone}
+              levar={fonte.levarParaOutrasIas && ((nome: string) => fonte.levarParaOutrasIas!(conta.provider, conta.conta_id, nome))} />}
             {tipoAtual === "plugins" && <ListaDePlugins plugins={conta.plugins} vazio={COMO_ADICIONAR[ia].plugins} buscar={fonte.icone} />}
             {tipoAtual === "conectores" && <ListaDeConectores conectores={conta.conectores} vazio={COMO_ADICIONAR[ia].conectores} buscar={fonte.icone} />}
             <OndeFica arquivos={conta.arquivos} explorer={fonte.explorer} />
@@ -204,7 +205,17 @@ export function ExtensoesSettings({ projectPath, fonte: fonteRecebida }: {
 
 const ESCOPO: Record<Mcp["escopo"], string> = { global: "Todo projeto", pasta: "Só numa pasta", projeto: "Do projeto" };
 
-function ListaDeMcps({ mcps, projectPath, vazio, buscar }: { mcps: Mcp[]; projectPath: string | null; vazio: ReactNode; buscar?: BuscarIcone }) {
+const NOME_DA_IA: Record<string, string> = { claude: "Claude", codex: "Codex", cursor: "Cursor" };
+
+function ListaDeMcps({ mcps, projectPath, vazio, buscar, levar }: {
+  mcps: Mcp[]; projectPath: string | null; vazio: ReactNode; buscar?: BuscarIcone; levar?: (nome: string) => Promise<string[]>;
+}) {
+  const [levado, setLevado] = useState<{ nome: string; texto: string; erro?: boolean } | null>(null);
+  async function levarEste(nome: string) {
+    if (!levar) return;
+    try { const ias = await levar(nome); setLevado({ nome, texto: `Agora também no ${ias.map((ia) => NOME_DA_IA[ia] ?? ia).join(" e ")}. Vale nas sessões abertas depois.` }); }
+    catch (motivo) { setLevado({ nome, texto: motivo instanceof Error ? motivo.message : String(motivo), erro: true }); }
+  }
   if (mcps.length === 0) return <Vazio icone={<ServerIcon className="h-5 w-5" />} texto="Nenhum MCP configurado." dica={vazio} />;
   // Os que valem no projeto aberto primeiro; depois os de outras pastas.
   const aqui = (mcp: Mcp) => mcp.escopo !== "pasta" || (projectPath && mesmaPasta(mcp.pasta, projectPath));
@@ -225,9 +236,14 @@ function ListaDeMcps({ mcps, projectPath, vazio, buscar }: { mcps: Mcp[]; projec
             </span>
             <span className="ext-selo">{mcp.tipo === "stdio" ? "Local · stdio" : `Remoto · ${mcp.tipo}`}</span>
             {!mcp.ativo && <span className="ext-selo is-off">Desligado</span>}
+            {levar && mcp.escopo === "global" && (
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void levarEste(mcp.nome)}
+                title="Copia este MCP para as contas principais das outras IAs (Claude, Codex, Cursor)">Usar nas outras IAs</Button>
+            )}
             {projectPath && !aqui(mcp) && <span className="ext-selo" title="Este MCP só carrega quando o agente abre naquela pasta">Não vale neste projeto</span>}
           </div>
           <code className="ext-destino" title={mcp.destino}>{mcp.destino || "—"}</code>
+          {levado?.nome === mcp.nome && mcp.escopo === "global" && <p role="status" className={`text-xs ${levado.erro ? "text-danger" : "text-success"}`}>{levado.texto}</p>}
           {mcp.variaveis.length > 0 && (
             <p className="ext-variaveis">
               Usa {mcp.variaveis.slice(0, 6).map((nome) => <code key={nome}>{nome}</code>)}

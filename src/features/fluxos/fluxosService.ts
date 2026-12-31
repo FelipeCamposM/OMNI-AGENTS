@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { engineApi } from "../terminal/terminalService";
+import { comProjeto, dentroDoApp, peloEngine } from "../../lib/dentroDoApp";
 
 export type TipoDeNo = "entrada" | "agente" | "condicao" | "aprovacao" | "sala" | "pr" | "comando" | "juntar" | "fim";
 
@@ -56,14 +57,17 @@ export const TIPOS: { tipo: TipoDeNo; nome: string; dica: string }[] = [
   { tipo: "fim", nome: "Fim", dica: "Termina o fluxo" },
 ];
 
-export const listarFluxos = (projectPath: string | null) => invoke<FluxoSalvo[]>("fluxos_listar", { projectPath });
+export const listarFluxos = (projectPath: string | null) => dentroDoApp() ? invoke<FluxoSalvo[]>("fluxos_listar", { projectPath }) : peloEngine<FluxoSalvo[]>(comProjeto("/fluxos", projectPath));
 export const salvarFluxo = (escopo: "global" | "projeto", projectPath: string | null, fluxo: Fluxo, idAnterior?: string) =>
-  invoke<string>("fluxos_salvar", { escopo, projectPath, fluxo, idAnterior: idAnterior ?? null });
-export const apagarFluxo = (escopo: "global" | "projeto", projectPath: string | null, id: string) => invoke<void>("fluxos_apagar", { escopo, projectPath, id });
-export const validarFluxo = (fluxo: Fluxo) => invoke<void>("fluxos_validar", { fluxo });
+  dentroDoApp() ? invoke<string>("fluxos_salvar", { escopo, projectPath, fluxo, idAnterior: idAnterior ?? null })
+    : peloEngine<string>("/fluxos/salvar", { escopo, projeto: projectPath, fluxo, id_anterior: idAnterior ?? null });
+export const apagarFluxo = (escopo: "global" | "projeto", projectPath: string | null, id: string) =>
+  dentroDoApp() ? invoke<void>("fluxos_apagar", { escopo, projectPath, id }) : peloEngine<void>("/fluxos/apagar", { escopo, projeto: projectPath, id });
+export const validarFluxo = (fluxo: Fluxo) => dentroDoApp() ? invoke<void>("fluxos_validar", { fluxo }) : peloEngine<void>("/fluxos/validar", { fluxo });
 
 /** As rotas do executor, pelo protocolo local do engine (as mesmas que a web e o celular usam). */
 async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (!dentroDoApp()) return peloEngine<T>(path, method === "GET" ? undefined : body ?? {});
   const r = await engineApi(method, path, body === undefined ? null : JSON.stringify(body), { headers: [["Content-Type", "application/json"]] });
   const dados = r.body ? JSON.parse(r.body) : null;
   if (r.status >= 400) throw new Error(dados?.error ?? `Falha HTTP ${r.status}`);
@@ -81,7 +85,8 @@ export const abrirConversaDoNo = (id: string, no: string) => api<{ session_id: s
 /** O que a IA devolve ao montar um fluxo: o grafo e, se faltou algum papel, agentes novos. */
 export interface FluxoGerado { fluxo: Fluxo; agentes_novos: import("../agentes/agentesService").ModeloDeAgente[] }
 /** Leva uns 30–90 s: o Claude monta o fluxo inteiro (e corrige uma vez se o JSON vier errado). */
-export const criarFluxoComIa = (descricao: string, projectPath: string | null) => invoke<FluxoGerado>("fluxos_criar_com_ia", { descricao, projectPath });
+export const criarFluxoComIa = (descricao: string, projectPath: string | null) =>
+  dentroDoApp() ? invoke<FluxoGerado>("fluxos_criar_com_ia", { descricao, projectPath }) : peloEngine<FluxoGerado>("/fluxos/criar-com-ia", { descricao, projeto: projectPath }, 320_000);
 
 /** "Basear numa conversa": as do projeto aberto (todas, sem projeto), mais recentes primeiro. */
 export function conversasDoProjeto(

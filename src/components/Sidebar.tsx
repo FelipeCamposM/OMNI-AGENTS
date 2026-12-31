@@ -8,6 +8,7 @@ import {
   CopyIcon,
   DockerIcon,
   FlagIcon,
+  ClockIcon,
   FolderIcon,
   FolderPlusIcon as FolderPlus,
   ImageIcon,
@@ -126,6 +127,9 @@ interface SidebarProps {
   showConhecimento?: boolean;
   /** Estudos: roadmaps, Pomodoro e análises. */
   showEstudos?: boolean;
+  /** Rotinas: prompts, comandos e fluxos em horários marcados. */
+  showRotinas?: boolean;
+  onOpenRotinas?: () => void;
   onOpenEstudos?: () => void;
   onOpenConhecimento?: () => void;
   onOpenFluxos?: () => void;
@@ -181,6 +185,8 @@ export function Sidebar({
   showConhecimento = false,
   showEstudos = false,
   onOpenEstudos,
+  showRotinas = false,
+  onOpenRotinas,
   onOpenConhecimento,
   onOpenFluxos,
   onOpenHistory,
@@ -598,7 +604,7 @@ Arraste para mudar a ordem`}
       </div>
 
       {/* Footer */}
-      <div className="lateral-rodape px-2 py-3 border-t border-border-subtle/60 space-y-0.5">
+      <div className="lateral-rodape lateral-dock" role="navigation" aria-label="Páginas do app">
         {onOpenFluxos && (
           <NavItem
             active={showFluxos}
@@ -621,6 +627,14 @@ Arraste para mudar a ordem`}
             onClick={onOpenEstudos}
             icon={<FlagIcon className="w-4 h-4" aria-hidden="true" />}
             label="Estudos"
+          />
+        )}
+        {onOpenRotinas && (
+          <NavItem
+            active={showRotinas}
+            onClick={onOpenRotinas}
+            icon={<ClockIcon className="w-4 h-4" aria-hidden="true" />}
+            label="Rotinas"
           />
         )}
         <NavItem
@@ -795,6 +809,7 @@ function SidebarSection({
   );
 }
 
+/** Item do rodapé da lateral: só o ícone, numa barra única; o nome vem no tooltip e no leitor de tela. */
 function NavItem({
   active,
   onClick,
@@ -806,41 +821,10 @@ function NavItem({
   icon: React.ReactNode;
   label: string;
 }) {
-  const barRef = useRef<HTMLSpanElement>(null);
-
-  // Barra de acento cresce ao virar ativo; some ao sair.
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    gsap.to(bar, {
-      scaleY: active ? 1 : 0,
-      opacity: active ? 1 : 0,
-      duration: 0.32,
-      ease: active ? "back.out(2)" : "power2.in",
-    });
-  }, [active]);
-
   return (
-    <button
-      data-nav-item
-      onClick={onClick}
-      className={[
-        "lateral-nav relative w-full flex items-center gap-2.5 px-3 py-2 rounded-none text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-        active
-          ? "glass text-text-primary font-medium"
-          : "text-text-secondary hover:text-text-primary hover:bg-overlay/[0.07]",
-      ].join(" ")}
-    >
-      <span
-        ref={barRef}
-        aria-hidden="true"
-        className={[
-          "absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-none origin-center opacity-0 scale-y-0",
-          active ? "neon-bar" : "bg-border",
-        ].join(" ")}
-      />
-      <span className={`lateral-nav-icone${active ? " neon" : ""}`}>{icon}</span>
-      <span className="truncate">{label}</span>
+    <button type="button" onClick={onClick} aria-label={label} title={label} aria-current={active ? "page" : undefined}
+      className={`lateral-dock-item${active ? " is-ativo" : ""}`}>
+      {icon}
     </button>
   );
 }

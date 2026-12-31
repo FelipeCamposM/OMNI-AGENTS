@@ -35,6 +35,8 @@ import {
 } from "./features/terminal/terminalService";
 import { ConhecimentoView } from "./features/conhecimento/ConhecimentoView";
 import { RoadmapsView } from "./features/roadmaps/RoadmapsViewTardio"; // Estudos: só carrega ao abrir.
+import { RotinasView } from "./features/rotinas/RotinasView";
+import { notificarNoPc, useAvisosDeRotinas } from "./mobile/useAvisosDeRotinas";
 import { HistoryView } from "./features/history/HistoryView";
 import { FluxosView } from "./features/fluxos/FluxosView";
 import { Panorama } from "./features/panorama/Panorama";
@@ -46,7 +48,7 @@ import type { SettingsSection } from "./hooks/useNotifications";
 import { useSettings } from "./hooks/useSettings";
 import { matchesShortcut } from "./lib/shortcuts";
 
-type View = "workspace" | "settings" | "history" | "fluxos" | "panorama" | "conhecimento" | "estudos";
+type View = "workspace" | "settings" | "history" | "fluxos" | "panorama" | "conhecimento" | "estudos" | "rotinas";
 
 export function App() {
   const [view, setView] = useState<View>("workspace");
@@ -77,6 +79,7 @@ export function App() {
   );
 
   useAttentionNotifier(allAttention, settings.notifyAttention, attention);
+  useAvisosDeRotinas((titulo, corpo) => void notificarNoPc(titulo, corpo));
 
   // Sessões por id: a barra de abas troca o ícone de conversa pela marca do agente, e o rodapé
   // descobre provider, conta e transcript da aba em foco.
@@ -273,6 +276,7 @@ export function App() {
             : view === "history" ? ["Histórico"]
             : view === "conhecimento" ? ["Conhecimento"]
             : view === "estudos" ? ["Estudos"]
+            : view === "rotinas" ? ["Rotinas"]
             : view === "fluxos" ? ["Fluxos de agentes"]
             : view === "panorama" ? ["Panorama"]
             : [workspaces.find((item) => item.id === activeWorkspaceId)?.name, activeProject?.name].filter((parte): parte is string => Boolean(parte))
@@ -357,6 +361,8 @@ export function App() {
         onOpenConhecimento={() => setView("conhecimento")}
         showEstudos={view === "estudos"}
         onOpenEstudos={() => setView("estudos")}
+        showRotinas={view === "rotinas"}
+        onOpenRotinas={() => setView("rotinas")}
         onResumeHistory={resumeHistory}
         onHome={() => setView("workspace")}
         onAddProject={(path) => {
@@ -447,6 +453,9 @@ export function App() {
               onWorkspace={(workspaceId) => { dispatch({ type: "SHOW_WORKSPACE", workspaceId }); setView("workspace"); }}
               onClose={() => setView("workspace")}
             />
+          ) : view === "rotinas" ? (
+            <RotinasView onClose={() => setView("workspace")}
+              onAbrirSessao={(sessionId, title) => { dispatch({ type: "ATTACH_TERMINAL", sessionId, title }); setView("workspace"); }} />
           ) : view === "estudos" ? (
             <RoadmapsView continuar onClose={() => setView("workspace")} />
           ) : view === "conhecimento" ? (

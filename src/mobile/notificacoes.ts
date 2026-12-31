@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { chaveDeAtencao, type Conversation } from "./api";
+import { chaveDeAtencao, request, type Conversation } from "./api";
 
 /** O que avisar. Fica no aparelho (cada celular escolhe o seu); o PC não sabe disso. */
 export interface PrefsDeAviso {
@@ -72,6 +72,61 @@ export async function notificar(titulo: string, corpo: string, opcoes: { tag: st
   // Android não aceita `new Notification` (só pelo service worker); o desktop aceita os dois.
   if (sw) { await sw.showNotification(titulo, dados); return; }
   try { new Notification(titulo, dados); } catch { /* navegador sem suporte fora do service worker */ }
+}
+
+const deBase64Url = (texto: string) => Uint8Array.from(atob(texto.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(texto.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+const json = (body: unknown) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/** Web Push dá neste aparelho? (iPhone: só com o OMNI na tela inicial.) */
+export const pushSuportado = () => suporte() === "ok" && "serviceWorker" in navigator && "PushManager" in window;
+
+/**
+ * Assina o Web Push do PC: o aviso chega mesmo com a página fechada. Chave do PC mudou (engine
+ * reinstalado), assina de novo. Manda junto o que este aparelho quer receber.
+ */
+export async function assinarPush(prefs: PrefsDeAviso, urlDaConversa: string): Promise<boolean> {
+  if (!pushSuportado() || permissao() !== "granted") return false;
+  const sw = await trabalhador();
+  if (!sw?.pushManager) return false;
+  const { chave } = await request<{ chave: string }>("/push/chave");
+  const chaveDoPc = deBase64Url(chave);
+  let assinatura = await sw.pushManager.getSubscription();
+  const atual = assinatura?.options.applicationServerKey;
+  if (assinatura && atual && new Uint8Array(atual).join() !== chaveDoPc.join()) { await assinatura.unsubscribe(); assinatura = null; }
+  assinatura ??= await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveDoPc });
+  const { endpoint, keys } = assinatura.toJSON();
+  await request("/push/assinar", json({ endpoint, keys, url_da_conversa: urlDaConversa, terminou: prefs.terminou, aprovacao: prefs.aprovacao }));
+  return true;
+}
+
+export async function cancelarPush() {
+  const sw = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+  const assinatura = await sw?.pushManager?.getSubscription();
+  if (!assinatura) return;
+  await request("/push/cancelar", json({ endpoint: assinatura.endpoint })).catch(() => undefined);
+  await assinatura.unsubscribe();
+}
+
+export async function testarPush() {
+  const sw = await trabalhador();
+  const assinatura = await sw?.pushManager?.getSubscription();
+  if (!assinatura) throw new Error("Este aparelho ainda não assinou os avisos com a página fechada.");
+  await request("/push/testar", json({ endpoint: assinatura.endpoint }));
+}
+
+/** Mantém a assinatura do push igual aos ajustes: ligou, assina; desligou, cancela. */
+export function usePush(urlDaConversa: (id: string) => string): "ativo" | "indisponivel" | "desligado" | "erro" {
+  const [prefs] = usePrefsDeAviso();
+  const [estado, setEstado] = useState<"ativo" | "indisponivel" | "desligado" | "erro">("desligado");
+  const modelo = urlDaConversa("__ID__");
+  useEffect(() => {
+    if (!pushSuportado()) { setEstado("indisponivel"); return; }
+    if (!prefs.ligadas) { setEstado("desligado"); void cancelarPush().catch(() => undefined); return; }
+    let vivo = true;
+    void assinarPush(prefs, modelo).then((ok) => vivo && setEstado(ok ? "ativo" : "desligado")).catch((motivo) => { console.warn("[push]", motivo); if (vivo) setEstado("erro"); });
+    return () => { vivo = false; };
+  }, [prefs.ligadas, prefs.terminou, prefs.aprovacao, modelo]);
+  return estado;
 }
 
 /** Avisos que ainda não foram mostrados: a primeira leitura só marca o que já estava lá. */

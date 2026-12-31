@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type Drag
 import { AgentIcon } from "../components/ui/AgentIcon";
 import { OmniLogo } from "../components/ui/OmniLogo";
 import { Input } from "../components/ui/Input";
-import { BlocksIcon, GearIcon, SearchIcon, MonitorIcon, NotificationIcon, ChatIcon, ClockIcon, CloseIcon, EyeIcon, FolderIcon, GlobeIcon, ReloadIcon, TerminalIcon } from "../components/ui/PixelIcon";
+import { BlocksIcon, BookIcon, CircuitIcon, FlagIcon, GearIcon, SearchIcon, MonitorIcon, NotificationIcon, ChatIcon, ClockIcon, CloseIcon, EyeIcon, FolderIcon, GlobeIcon, ReloadIcon, TerminalIcon } from "../components/ui/PixelIcon";
 import { deslizarAba, moverIndicador } from "../lib/motion";
 import { ExtensoesSettings } from "../features/extensoes/ExtensoesSettings";
 import type { ExtensoesDaConta, FonteDeExtensoes } from "../features/extensoes/extensoesService";
@@ -10,6 +10,8 @@ import { chaveDoIcone } from "../features/extensoes/chaveDoIcone";
 import { Panorama } from "../features/panorama/Panorama";
 import type { TerminalSession } from "../features/terminal/terminalService";
 import { EtiquetaDoStatus, statusDaConversa } from "../components/ConversaStatus";
+import { EstudosNoCelular } from "../mobile/EstudosTardio";
+import { lerRota, urlDaRota } from "../mobile/rota";
 import { TarefasNoTopo } from "../features/todo/TarefasNoTopo";
 import type { WorkspaceState } from "../types/workspace";
 import { PairingScreen } from "../mobile/Chat";
@@ -20,10 +22,12 @@ import { buscarIconeDeExtensao, NOME_DO_AGENTE, request, temConversa, type Conve
 import { UsoNoTopo } from "./UsoDasContas";
 import { PreviasLocais } from "./PreviasLocais";
 import { AprovacoesDeFluxo } from "../mobile/AprovacoesDeFluxo";
+import { AvisosDoAgente } from "../mobile/AvisosDoAgente";
+import { useAvisosDeRotinasNoAparelho } from "../mobile/useAvisosDeRotinas";
 import { IconeDoProjeto } from "../mobile/IconeDoProjeto";
 import { AjustesDoAparelho } from "../mobile/AjustesDoAparelho";
 import { NovaConversa } from "./NovaConversa";
-import { pedirPermissao, permissao, suporte, useNotificacoes, usePrefsDeAviso } from "../mobile/notificacoes";
+import { pedirPermissao, permissao, suporte, useNotificacoes, usePrefsDeAviso, usePush } from "../mobile/notificacoes";
 import { Select } from "../components/ui/Select";
 import { LayoutPresetPicker } from "../features/workspace/LayoutPresetPicker";
 import { celulas, LAYOUT_PRESETS, quantosPaineis, type Molde } from "../features/workspace/layoutPresets";
@@ -31,6 +35,17 @@ import type { LayoutPreset } from "../types/workspace";
 
 /** O xterm só baixa quando alguém abre a aba Terminal: quem só conversa não paga por ele. */
 const TerminalEspelho = lazy(() => import("./TerminalEspelho"));
+// As páginas do app (as mesmas telas do PC), baixadas só quando abrem.
+const RotinasView = lazy(() => import("../features/rotinas/RotinasView").then((m) => ({ default: m.RotinasView })));
+const ConhecimentoView = lazy(() => import("../features/conhecimento/ConhecimentoView").then((m) => ({ default: m.ConhecimentoView })));
+const FluxosView = lazy(() => import("../features/fluxos/FluxosView").then((m) => ({ default: m.FluxosView })));
+type Pagina = "rotinas" | "conhecimento" | "fluxos" | "estudos";
+const PAGINAS: { id: Pagina; nome: string; dica: string; icone: typeof ClockIcon }[] = [
+  { id: "fluxos", nome: "Fluxos", dica: "Fluxos de agentes: editar, rodar e acompanhar", icone: CircuitIcon },
+  { id: "rotinas", nome: "Rotinas", dica: "Rotinas: o que roda sozinho, histórico e agendados", icone: ClockIcon },
+  { id: "conhecimento", nome: "Conhecimento", dica: "Conhecimento: memória e base de arquivos", icone: BookIcon },
+  { id: "estudos", nome: "Estudos", dica: "Estudos: roadmaps, mentor, Pomodoro e análises", icone: FlagIcon },
+];
 
 const ESTADO: Record<string, string> = {
   working: "Trabalhando", answered: "Esperando você", approval_required: "Aprovação pendente",
@@ -89,7 +104,7 @@ export function arrastarConversa(evento: DragEvent, id: string) {
 
 /** Endereço da tela aberta: `#/c/<id>[,<id>…]` são conversas lado a lado, `#/t/<id>` um terminal sem
  *  agente, `#/panorama` o panorama e `#/extensoes` as extensões. */
-function lerEndereco(): { conversas: string[]; terminal: string | null; extensoes: boolean; panorama: boolean; ajustes: boolean } {
+function lerEndereco(): { conversas: string[]; terminal: string | null; extensoes: boolean; panorama: boolean; ajustes: boolean; pagina: Pagina | null } {
   const conversa = /^#\/c\/([^/?#]+)$/.exec(location.hash);
   const terminal = /^#\/t\/([^/?#]+)$/.exec(location.hash);
   return {
@@ -98,6 +113,7 @@ function lerEndereco(): { conversas: string[]; terminal: string | null; extensoe
     extensoes: location.hash === "#/extensoes",
     ajustes: location.hash === "#/ajustes",
     panorama: location.hash === "#/panorama",
+    pagina: location.hash.startsWith("#/estudos") ? "estudos" : (PAGINAS.find((p) => location.hash === `#/${p.id}`)?.id ?? null),
   };
 }
 const irPara = (hash: string, trocar = false) =>
@@ -230,8 +246,11 @@ export function WebApp() {
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [verExtensoes, setVerExtensoes] = useState(false);
   const [verAjustes, setVerAjustes] = useState(false);
+  const [pagina, setPagina] = useState<Pagina | null>(null);
+  const [, setEstudosNoEndereco] = useState(0);
   const [verPanorama, setVerPanorama] = useState(false);
   const [fluxosParados, setFluxosParados] = useState(0);
+  const [avisosDoAgente, setAvisosDoAgente] = useState(0);
   const [shells, setShells] = useState<Shell[]>([]);
   const [abrindoTerminal, setAbrindoTerminal] = useState(false);
   const [erroTerminal, setErroTerminal] = useState<string | null>(null);
@@ -283,6 +302,8 @@ export function WebApp() {
   }
   const capacidade = layout ? quantosPaineis(moldeDe(layout, 0)) : LADO_A_LADO;
   useNotificacoes(attention, carregado, urlDaConversaWeb);
+  useAvisosDeRotinasNoAparelho();
+  usePush(urlDaConversaWeb);
   const [avisos, mudarAvisos] = usePrefsDeAviso();
   // Lateral em abas: a que sai fica na tela até terminar de deslizar.
   const [abaLateral, setAbaLateral] = useState<AbaLateral>(lerAbaLateral);
@@ -318,6 +339,8 @@ export function WebApp() {
       setVerExtensoes(endereco.extensoes);
       setVerAjustes(endereco.ajustes);
       setVerPanorama(endereco.panorama);
+      setPagina(endereco.pagina);
+      setEstudosNoEndereco((n) => n + 1);
     };
     ler();
     window.addEventListener("hashchange", ler);
@@ -370,6 +393,7 @@ export function WebApp() {
     setVerExtensoes(false);
     setVerAjustes(false);
     setVerPanorama(false);
+    setPagina(null);
   }
 
   function abrirTerminal(id: string) {
@@ -520,8 +544,8 @@ export function WebApp() {
   const naoVistas = new Set(attention.map((item) => item.id));
   const shell = shells.find((item) => item.id === terminalId) ?? null;
   const shellsDoProjeto = shells.filter((item) => item.project_id === projetoAtivo?.id);
-  const pendencias = attention.length + fluxosParados;
-  const temCentro = Boolean(verExtensoes || verAjustes || verPanorama || terminalId || naDivisao.length);
+  const pendencias = attention.length + fluxosParados + avisosDoAgente;
+  const temCentro = Boolean(pagina || verExtensoes || verAjustes || verPanorama || terminalId || naDivisao.length);
 
   return (
     <div className={`w-tela${temCentro ? " tem-centro" : ""}`}>
@@ -556,6 +580,17 @@ export function WebApp() {
         </button>
         <span className="w-so-computador"><LayoutPresetPicker atual={layout} onEscolher={escolherLayout} onAutomatico={() => escolherLayout(null)} /></span>
         <TarefasNoTopo />
+        {PAGINAS.map(({ id, nome, dica, icone: Icone }) => (
+          <button key={id} type="button" className={`btn btn-ghost w-atualizar w-topo-acao${pagina === id ? " is-ativo" : ""}`} aria-pressed={pagina === id}
+            aria-label={nome} title={dica} onClick={() => {
+              if (pagina === id) { mostrar([], null, true); return; }
+              irPara(`#/${id}`);
+              limparCentro();
+              setPagina(id);
+            }}>
+            <Icone aria-hidden className="h-4 w-4" /><span className="w-topo-acao-nome">{nome}</span>
+          </button>
+        ))}
         <button type="button" className={`btn btn-ghost w-atualizar w-topo-acao${verPanorama ? " is-ativo" : ""}`} aria-pressed={verPanorama}
           title="Panorama: tudo o que está rodando no PC" onClick={() => {
             if (verPanorama) { mostrar([], null, true); return; }
@@ -661,8 +696,9 @@ export function WebApp() {
                       <h2 className="w-rotulo"><span className={`m-dot ${pendencias > 0 ? "m-dot-alerta" : "m-dot-parado"}`} aria-hidden />
                         <span className="w-rotulo-texto">Precisa de você</span>
                         {pendencias > 0 && <span className="w-rotulo-conta is-alerta">{pendencias}</span>}</h2>
+                      <AvisosDoAgente aoMudar={setAvisosDoAgente} />
                       <AprovacoesDeFluxo aoMudar={setFluxosParados} />
-                      {attention.length === 0 ? (fluxosParados > 0 ? null : <p className="w-pendencias-vazio">Nada pendente agora.</p>) : (
+                      {attention.length === 0 ? (fluxosParados + avisosDoAgente > 0 ? null : <p className="w-pendencias-vazio">Nada pendente agora.</p>) : (
                         <ul className="w-atencao">
                           {attention.map((item) => (
                             <li key={item.id}>
@@ -820,7 +856,21 @@ export function WebApp() {
         )}
 
         <main className="w-coluna w-centro" aria-label="Conversa">
-          {verPanorama ? (() => {
+          {pagina ? (
+            <div className={`w-painel-central w-pagina is-${pagina}`}>
+              <Suspense fallback={<p className="w-vazio">Abrindo…</p>}>
+                {pagina === "rotinas" ? <RotinasView onClose={() => mostrar([], null, true)} />
+                  : pagina === "conhecimento" ? <ConhecimentoView onClose={() => mostrar([], null, true)} />
+                  : pagina === "fluxos" ? <FluxosView key={projetoAtivo?.id ?? "-"} projectId={projetoAtivo?.id ?? null} projectPath={projetoAtivo?.path ?? null}
+                    onAbrirSessao={() => { void refresh(); mostrar([], null, true); }} onClose={() => mostrar([], null, true)} />
+                  : (() => {
+                    const rota = lerRota();
+                    return <div className="w-estudos"><EstudosNoCelular secao={rota.tela === "estudos" ? rota.secao : "roadmaps"} roadmap={rota.tela === "estudos" ? rota.roadmap ?? null : null}
+                      ir={(secao, roadmap) => { irPara(urlDaRota(roadmap ? { tela: "estudos", secao, roadmap } : { tela: "estudos", secao }).replace(/^[^#]*/, "")); setEstudosNoEndereco((n) => n + 1); }} /></div>;
+                  })()}
+              </Suspense>
+            </div>
+          ) : verPanorama ? (() => {
             const { workspace, sessions } = dadosDoPanorama(projetos, conversations, shells);
             return (
               <div className="w-panorama">

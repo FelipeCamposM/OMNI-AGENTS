@@ -4,6 +4,7 @@ pub mod engine;
 pub mod extrair;
 pub mod ganchos;
 pub mod mcp;
+pub mod mcp_agente;
 pub mod mcp_fluxos;
 pub mod mcp_historico;
 pub mod memoria;

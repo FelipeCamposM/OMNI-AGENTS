@@ -1057,6 +1057,9 @@
 .settings-secao { display: flex; align-items: center; gap: .625rem; padding: .625rem 1rem; }
 .settings-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .settings-grade > .settings-largo { grid-column: 1 / -1; }
+.settings-coluna { display: flex; flex-direction: column; gap: 1rem; min-width: 0; align-self: stretch; }
+.settings-coluna > :last-child { flex: 1; }
+.settings-grade > .settings-alto { align-self: stretch; }
 /* Seção em pares (Aparência): os dois cards de cada linha com a mesma altura. */
 .settings-grade-par { align-items: stretch; }
 @media (max-width: 1100px) { .settings-grade { grid-template-columns: minmax(0, 1fr); } }
@@ -2585,13 +2588,13 @@ button.remoto-link:hover { background: rgb(var(--c-accent) / .15); border-style:
 :is(.settings-conteudo, .historico) .btn-ghost:not(:disabled):hover { color: rgb(var(--c-text-primary)); }
 :is(.settings-conteudo, .historico) .btn-primary:not(:disabled),
 :is(.settings-conteudo, .historico) .btn-glass[aria-pressed="true"] {
-  color: rgb(var(--c-bg-primary)); border-color: rgb(var(--c-accent));
+  color: #fff; text-shadow: 0 1px 0 rgb(0 0 0 / .3); border-color: rgb(var(--c-accent));
   background: linear-gradient(135deg, rgb(var(--c-accent)), rgb(var(--c-accent-hover)));
   box-shadow: 0 0 16px rgb(var(--c-accent) / .35), inset 0 1px 0 rgb(255 255 255 / .25);
 }
 :is(.settings-conteudo, .historico) .btn-primary:not(:disabled):hover,
 :is(.settings-conteudo, .historico) .btn-glass[aria-pressed="true"]:not(:disabled):hover {
-  color: rgb(var(--c-bg-primary)); background: linear-gradient(135deg, rgb(var(--c-accent)), rgb(var(--c-accent-hover)));
+  color: #fff; background: linear-gradient(135deg, rgb(var(--c-accent)), rgb(var(--c-accent-hover)));
   box-shadow: 0 0 24px rgb(var(--c-accent) / .55), inset 0 1px 0 rgb(255 255 255 / .3);
 }
 :is(.settings-conteudo, .historico) .btn-danger:not(:disabled):hover { box-shadow: var(--pixel-shadow) var(--pixel-shadow) 0 rgb(var(--c-outline)), 0 0 14px rgb(var(--c-danger) / .3); }
@@ -2798,3 +2801,16 @@ aside .space-y-1 > .lateral-item + .lateral-item, aside .space-y-1 > * + .latera
 /* Fora de foco ninguém está olhando: tudo pausa (main.tsx marca `data-foco`). Dentro do foco, as
    animações decorativas andam em `steps()` — poucos quadros por segundo em vez de 60 repinturas. */
 :root[data-foco="fora"] *, :root[data-foco="fora"] *::before, :root[data-foco="fora"] *::after { animation-play-state: paused !important; }
+
+/* Rodapé da lateral: as páginas do app numa barra de ícones (o nome vem no tooltip). */
+.lateral-dock { display: flex; align-items: center; justify-content: space-between; gap: .125rem; padding: .375rem; border-top: 1px solid rgb(var(--c-border-subtle) / .6); }
+.lateral-dock-item {
+  position: relative; display: grid; place-items: center; flex: 1; max-width: 2.5rem; height: 2.25rem;
+  color: rgb(var(--c-text-muted)); background: none; border: 0; cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.lateral-dock-item > svg { width: 1.0625rem; height: 1.0625rem; }
+.lateral-dock-item:hover { color: rgb(var(--c-text-primary)); background: rgb(var(--c-overlay) / .07); }
+.lateral-dock-item.is-ativo { color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / .12); }
+.lateral-dock-item.is-ativo::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 0; height: 2px; background: rgb(var(--c-accent)); }
+.lateral-dock-item:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; }

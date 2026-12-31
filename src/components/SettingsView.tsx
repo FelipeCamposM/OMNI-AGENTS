@@ -13,10 +13,11 @@ import { Modal } from "./ui/Modal";
 import { AgentConnections } from "../features/terminal/AgentConnections";
 import { CompactacaoCard } from "../features/compactacao/CompactacaoCard";
 import { SkillsManager } from "../features/skills/SkillsManager";
+import { AgenteNoOmni } from "../features/agente/AgenteNoOmni";
 import { ExtensoesSettings } from "../features/extensoes/ExtensoesSettings";
 import { MobileSettings } from "../features/mobile/MobileSettings";
 import { testarAviso } from "../features/terminal/useAttentionNotifier";
-import { BlocksIcon, BookIcon, BrushIcon, ChartIcon, CloseIcon, DatabaseIcon, SparkleIcon, GearIcon, GlobeIcon, KeyboardIcon, RobotIcon, SlidersIcon, StarIcon } from "./ui/PixelIcon";
+import { BlocksIcon, BookIcon, BrushIcon, CalendarIcon, ChartIcon, CloseIcon, DatabaseIcon, SparkleIcon, GearIcon, GlobeIcon, KeyboardIcon, RobotIcon, SlidersIcon, StarIcon } from "./ui/PixelIcon";
 import { RelatoriosIa } from "../features/relatorios/RelatoriosIa";
 import { Armazenamento } from "../features/armazenamento/Armazenamento";
 import { ModelosDeAgentes } from "../features/agentes/ModelosDeAgentes";
@@ -25,7 +26,7 @@ import type { EstadoDaVoz } from "../mobile/voz";
 import { VocabularioCard } from "../features/voz/VocabularioCard";
 import { SHORTCUTS, comboFromEvent, setRecordingShortcut, shortcutFor, type ShortcutId } from "../lib/shortcuts";
 
-type SectionId = "geral" | "aparencia" | "agentes" | "modelos" | "extensoes" | "skills" | "mobile" | "relatorios" | "armazenamento" | "atalhos" | "sobre";
+type SectionId = "geral" | "aparencia" | "agentes" | "modelos" | "extensoes" | "skills" | "agente-omni" | "mobile" | "relatorios" | "armazenamento" | "atalhos" | "sobre";
 
 type Icone = React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -39,6 +40,7 @@ const SECTIONS: { id: SectionId; label: string; desc: string; icon: Icone; grupo
   { id: "modelos", label: "Modelos de agentes", desc: "QA, revisor, orquestrador… criados com IA", icon: SparkleIcon, grupo: "Inteligência artificial" },
   { id: "extensoes", label: "Extensões", desc: "MCPs, plugins e conectores por IA", icon: BlocksIcon, grupo: "Inteligência artificial" },
   { id: "skills", label: "Skills", desc: "Skills do Claude e do projeto", icon: BookIcon, grupo: "Inteligência artificial" },
+  { id: "agente-omni", label: "Agente no OMNI", desc: "Agendados, avisos e o que o agente fez", icon: CalendarIcon, grupo: "Inteligência artificial" },
   { id: "mobile", label: "Acesso remoto", desc: "Celular e outro computador", icon: GlobeIcon, grupo: "Dados e acesso" },
   { id: "relatorios", label: "Relatórios", desc: "Uso de IA por dia, contas e commits", icon: ChartIcon, grupo: "Dados e acesso" },
   { id: "armazenamento", label: "Armazenamento", desc: "Espaço das conversas por IA e conta", icon: DatabaseIcon, grupo: "Dados e acesso" },
@@ -176,6 +178,7 @@ export function SettingsView({ settings, onChange, onReset, initialSection, proj
           {section === "modelos" && <ModelosDeAgentes projectPath={projectPath} />}
           {section === "extensoes" && <ExtensoesSettings projectPath={projectPath} />}
           {section === "skills" && <SkillsManager projectPath={projectPath} />}
+          {section === "agente-omni" && <AgenteNoOmni />}
           {section === "mobile" && <MobileSettings accent={settings.accent} />}
           {section === "relatorios" && <RelatoriosIa projectPaths={projectPaths} />}
           {section === "armazenamento" && <Armazenamento />}
@@ -415,6 +418,8 @@ function GeralSection({ settings, onChange }: SectionProps) {
         />
       </Card>
 
+      {/* Arquivos e Iniciar com o Windows empilhados ao lado de Avisos (o mais alto): sem buraco na grade. */}
+      <div className="settings-coluna">
       <Card title="Arquivos">
         <Segmented
           label="Salvar edições"
@@ -427,8 +432,10 @@ function GeralSection({ settings, onChange }: SectionProps) {
           onChange={(v) => onChange({ fileSaveMode: v })}
         />
       </Card>
+      <InicioComWindowsCard />
+      </div>
 
-      <Card title="Avisos">
+      <Card title="Avisos" className="settings-alto">
         <Segmented
           label="Agente pedindo atenção"
           description="Notificação do Windows e piscada na barra de tarefas quando um agente termina, pede aprovação ou trava — só com o OMNI fora de foco. A seção ATENÇÃO na barra lateral funciona de qualquer jeito."
@@ -442,7 +449,6 @@ function GeralSection({ settings, onChange }: SectionProps) {
         <TesteDeAviso />
       </Card>
 
-      <InicioComWindowsCard />
       <VozCard />
       <VocabularioCard />
 

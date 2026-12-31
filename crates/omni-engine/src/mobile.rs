@@ -11,6 +11,14 @@ use std::{
 use tokio::sync::Notify;
 #[path = "mobile_roadmaps.rs"]
 mod roadmaps_rotas;
+#[path = "mobile_agente.rs"]
+mod agente_rotas;
+#[path = "mobile_rotinas.rs"]
+mod rotinas_rotas;
+#[path = "mobile_push.rs"]
+mod push;
+#[path = "mobile_paginas.rs"]
+mod paginas;
 
 #[cfg(mobile_assets)]
 static ASSETS: include_dir::Dir<'_> = include_dir::include_dir!("$CARGO_MANIFEST_DIR/../../dist-mobile");
@@ -625,6 +633,10 @@ fn rotas() -> Router<Arc<EngineState>> {
         .route("/sessoes",post(create_session))
         .route("/parear",post(parear))
         .merge(roadmaps_rotas::rotas()) // Roadmaps de estudo + Pomodoro no celular.
+        .merge(agente_rotas::rotas()) // Avisos, perguntas e agendados do agente (MCP).
+        .merge(rotinas_rotas::rotas()) // Rotinas: prompt, comando, fluxo ou mensagem em horários marcados.
+        .merge(push::rotas()) // Web Push: avisos com a página fechada.
+        .merge(paginas::rotas()) // Fluxos, modelos de agente e Conhecimento para a web e o celular.
 }
 
 fn router(state: Arc<EngineState>) -> Router {
@@ -1443,17 +1455,6 @@ async fn teclas(State(state): State<Arc<EngineState>>, RoutePath(id): RoutePath<
         Ok(Json(json!({"ok":true})))
     }).await.map_err(|_|error(StatusCode::INTERNAL_SERVER_ERROR,"Falha ao enviar teclas"))?
 }
-/// Espera entre leituras da tela no "parar".
-const PARAR_PASSO_MS: u64 = 150;
-/// ~1,5 s: o que o Esc tem para encerrar o turno antes do Ctrl+C.
-const PARAR_ESPERA_ESC: usize = 10;
-/// ~3 s depois do Ctrl+C. Passando disso, o agente não parou e a resposta diz isso.
-const PARAR_ESPERA_CTRL_C: usize = 20;
-/// ~1,5 s de campo livre seguido para dar a parada por terminada.
-const PARAR_LIVRE: usize = 10;
-/// Limite do laço inteiro, para quem só tem o Esc.
-const PARAR_PASSOS: usize = 50;
-
 /// Agente ativo na tela, do jeito de cada CLI. O agente em segundo plano é só do Claude.
 fn agente_ativo(texto: &str, provider: &str) -> bool {
     if provider == "claude" { interaction::ainda_trabalhando(texto) } else { in_turn(texto, provider) }
@@ -1464,30 +1465,10 @@ fn agente_ativo(texto: &str, provider: &str) -> bool {
 /// "Press Ctrl-C again to exit". Devolve `(limpou, parou)`.
 fn interromper(state: &Arc<EngineState>, sessao: &LiveSession, sessao_id: &str, provider: &str) -> Result<(bool, bool), ApiError> {
     write_terminal(state,sessao_id,"\x1b").map_err(|erro|error(StatusCode::CONFLICT,&erro.to_string()))?;
-    let (mut limpou, mut livre, mut ctrl_c_em) = (false, 0, None);
-    // ponytail: Ctrl+U apaga até o começo da linha; texto de várias linhas leva um por linha, daí o laço.
-    // Parar logo depois de enviar: o campo aparece vazio por um instante e só depois a CLI devolve
-    // o texto (ou a colagem ainda chega). Por isso só sai com o campo livre por ~1,5 s seguidos.
-    for passo in 1..=PARAR_PASSOS {
-        std::thread::sleep(std::time::Duration::from_millis(PARAR_PASSO_MS));
-        let Ok(context) = sessao.interaction.lock() else { break };
-        let tela = context.parser.screen();
-        let ativo = agente_ativo(&tela.contents(),provider);
-        if !ativo && interaction::ready(tela,provider) { livre += 1; if livre >= PARAR_LIVRE { break; } continue; }
-        livre = 0;
-        let sobra = interaction::sobra_no_campo(tela,provider);
-        drop(context);
-        if sobra { limpou = true; let _ = write_terminal(state,sessao_id,"\x15"); }
-        if !ativo { continue; }
-        match ctrl_c_em {
-            None if provider == "claude" && passo >= PARAR_ESPERA_ESC => {
-                ctrl_c_em = Some(passo);
-                let _ = write_terminal(state,sessao_id,"\x03");
-            }
-            Some(enviado) if passo - enviado >= PARAR_ESPERA_CTRL_C => break,
-            _ => {}
-        }
-    }
+    let limpou = interaction::laco_de_parar(provider,
+        &|| sessao.interaction.lock().ok().map(|context| { let tela = context.parser.screen();
+            (agente_ativo(&tela.contents(),provider), interaction::ready(tela,provider), interaction::sobra_no_campo(tela,provider)) }),
+        &|teclas| { let _ = write_terminal(state,sessao_id,teclas); });
     let parou = sessao.interaction.lock().is_ok_and(|context| !agente_ativo(&context.parser.screen().contents(),provider));
     Ok((limpou, parou))
 }
@@ -2034,7 +2015,9 @@ async fn compactacao_salvar(State(state): State<Arc<EngineState>>, Json(body): J
 /// Tarefas pessoais (as do topo do app), a mesma lista no PC, na web e no celular. A lista inteira vai
 /// e volta: quem gravou por último vence (ponytail: sem merge; basta para uma pessoa só).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub(crate) struct Tarefa { id: String, texto: String, #[serde(default)] feita: bool, #[serde(default)] prazo: Option<i64> }
+pub(crate) struct Tarefa { id: String, texto: String, #[serde(default)] feita: bool, #[serde(default)] prazo: Option<i64>,
+    /// Quando foi marcada como feita (ms): o relatório do dia lista as de hoje.
+    #[serde(default, skip_serializing_if = "Option::is_none")] feita_em: Option<i64> }
 const TAREFAS_MAX: usize = 500;
 
 async fn tarefas_ler(State(state): State<Arc<EngineState>>) -> Json<Vec<Tarefa>> {
@@ -2565,6 +2548,9 @@ pub(crate) fn trocar_de_conta(state: &Arc<EngineState>, conversation_id: &str, c
 
 /// Mensagem que o OMNI manda sozinho (`/compact`, "continue"): a mesma fila do chat, com as mesmas
 /// conferências de campo livre.
+/// Mensagens agendadas pelo agente: dispara as que venceram (ver `mobile_agente.rs`).
+pub(crate) fn agente_iniciar(state: Arc<EngineState>) { agente_rotas::iniciar(state) }
+
 pub(crate) fn enfileirar_sozinho(state: &Arc<EngineState>, conversation_id: &str, chave: &str, texto: String) -> Result<()> {
     let mut headers = HeaderMap::new();
     headers.insert("idempotency-key", chave.parse()?);
@@ -3021,6 +3007,78 @@ mod tests {
         assert_eq!(corpo[0]["texto"],"revisar PR");
         assert_eq!(corpo[1]["feita"],true);
         assert_eq!(app.oneshot(req("POST","/tarefas","http://127.0.0.1:47322",r#"[{"id":"","texto":"x"}]"#)).await.unwrap().status(),StatusCode::BAD_REQUEST);
+    }
+    /// Rotina: salva com a próxima hora calculada, roda na hora (falha com o motivo se não dá),
+    /// e hora que passou com o PC desligado vira "pulada" em vez de rodar atrasada.
+    #[tokio::test] async fn paginas_da_web_so_aceitam_projeto_publicado() {
+        let (_dir,state) = fixture();
+        let app = router(state.clone());
+        let status = |m: &'static str, url: &'static str, corpo: &'static str| { let app = app.clone(); async move { app.oneshot(req(m,url,"http://127.0.0.1:47322",corpo)).await.unwrap().status() } };
+        // Pasta qualquer, fora dos projetos publicados: nem lista, nem grava.
+        assert_eq!(status("GET","/fluxos?projeto=C%3A%2FWindows","").await,StatusCode::NOT_FOUND);
+        assert_eq!(status("GET","/agentes?projeto=C%3A%2FWindows","").await,StatusCode::NOT_FOUND);
+        let fluxo = r#"{"escopo":"projeto","projeto":"C:/Windows","fluxo":{"id":"x","nome":"x","nos":[],"conexoes":[]}}"#;
+        assert_eq!(status("POST","/fluxos/salvar",fluxo).await,StatusCode::NOT_FOUND);
+        assert_eq!(status("POST","/conhecimento/enviar?nome=..","x").await,StatusCode::BAD_REQUEST);
+        assert_eq!(status("POST","/fluxos/validar",r#"{"fluxo":{"id":"x","nome":"x","nos":[],"conexoes":[]}}"#).await,StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test] async fn rotina_salva_roda_e_pula_o_que_perdeu() {
+        let (_dir,state) = fixture();
+        let app = router(state.clone());
+        let ler = |r: Response| async move { serde_json::from_slice::<Value>(&axum::body::to_bytes(r.into_body(),usize::MAX).await.unwrap()).unwrap() };
+        let sem_hora = r#"{"nome":"x","acao":{"tipo":"conversa","conversa":"c","texto":"oi"},"quando":{"frequencia":"diaria","horarios":[]}}"#;
+        assert_eq!(app.clone().oneshot(req("POST","/rotinas","http://127.0.0.1:47322",sem_hora)).await.unwrap().status(),StatusCode::BAD_REQUEST);
+        let corpo = r#"{"nome":"Bom dia","acao":{"tipo":"conversa","conversa":"sumiu","texto":"oi"},"quando":{"frequencia":"diaria","horarios":["08:00"]}}"#;
+        let salva = ler(app.clone().oneshot(req("POST","/rotinas","http://127.0.0.1:47322",corpo)).await.unwrap()).await;
+        let id = salva["id"].as_str().unwrap().to_owned();
+        let proxima = salva["proxima_ms"].as_u64().expect("próxima calculada");
+        assert!(proxima > now_ms() && proxima <= now_ms() + 86_400_000);
+        let rodou = ler(app.clone().oneshot(req("POST",&format!("/rotinas/{id}/rodar"),"http://127.0.0.1:47322","{}")).await.unwrap()).await;
+        assert_eq!((rodou["status"].as_str(), rodou["erro"].as_str()), (Some("falhou"), Some("A conversa foi apagada")));
+        rotinas_rotas::passo(&state, proxima + 31 * 60_000);
+        let historico = ler(app.clone().oneshot(req("GET","/rotinas/execucoes","","")).await.unwrap()).await;
+        assert_eq!(historico[0]["status"], "pulada");
+        let lista = ler(app.clone().oneshot(req("GET","/rotinas","","")).await.unwrap()).await;
+        assert!(lista[0]["proxima_ms"].as_u64().unwrap() > proxima, "andou para a próxima vez");
+        assert_eq!(lista[0]["execucoes"], 0, "pulada e manual não contam no limite");
+        assert_eq!(app.clone().oneshot(req("POST",&format!("/rotinas/{id}/apagar"),"http://127.0.0.1:47322","{}")).await.unwrap().status(),StatusCode::OK);
+        // Relatório do dia: sem IA, termina na hora e vira aviso no celular com o texto inteiro.
+        let relatorio = r#"{"nome":"Relatório do dia","acao":{"tipo":"relatorio"},"quando":{"frequencia":"diaria","horarios":["23:59"]}}"#;
+        let salva = ler(app.clone().oneshot(req("POST","/rotinas","http://127.0.0.1:47322",relatorio)).await.unwrap()).await;
+        let id = salva["id"].as_str().unwrap().to_owned();
+        let rodou = ler(app.clone().oneshot(req("POST",&format!("/rotinas/{id}/rodar"),"http://127.0.0.1:47322","{}")).await.unwrap()).await;
+        assert_eq!(rodou["status"], "concluido");
+        assert!(rodou["resumo"].as_str().unwrap().starts_with("Relatório de "));
+        let avisos = ler(app.clone().oneshot(req("GET","/agente/avisos","","")).await.unwrap()).await;
+        assert_eq!(avisos[0]["origem"], "Relatório do dia");
+    }
+
+    /// Agente pelo MCP: pergunta vai, resposta volta uma vez só; agendar exige futuro e conversa do
+    /// OMNI; agendado que não acha a conversa desiste depois do prazo, com o motivo.
+    #[tokio::test] async fn agente_avisa_pergunta_e_agenda() {
+        let (_dir,state) = fixture();
+        let app = router(state.clone());
+        let ler = |r: Response| async move { serde_json::from_slice::<Value>(&axum::body::to_bytes(r.into_body(),usize::MAX).await.unwrap()).unwrap() };
+        let criado = ler(app.clone().oneshot(req("POST","/agente/avisos","http://127.0.0.1:47322",r#"{"tipo":"pergunta","texto":"Subo a versão?","opcoes":["Sim","Não"]}"#)).await.unwrap()).await;
+        let id = criado["id"].as_str().unwrap().to_owned();
+        let caminho = format!("/agente/avisos/{id}/responder");
+        assert_eq!(app.clone().oneshot(req("POST",&caminho,"http://127.0.0.1:47322",r#"{"resposta":"Sim"}"#)).await.unwrap().status(),StatusCode::OK);
+        assert_eq!(app.clone().oneshot(req("POST",&caminho,"http://127.0.0.1:47322",r#"{"resposta":"Não"}"#)).await.unwrap().status(),StatusCode::CONFLICT);
+        let lido = ler(app.clone().oneshot(req("GET",&format!("/agente/avisos/{id}"),"","")).await.unwrap()).await;
+        assert_eq!(lido["resposta"],"Sim");
+        let passado = format!(r#"{{"texto":"rode","quando_ms":1,"terminal":"x"}}"#);
+        assert_eq!(app.clone().oneshot(req("POST","/agente/agendados","http://127.0.0.1:47322",&passado)).await.unwrap().status(),StatusCode::BAD_REQUEST);
+        let futuro = format!(r#"{{"texto":"rode","quando_ms":{},"terminal":"sem-sessao"}}"#, now_ms() + 60_000);
+        assert_eq!(app.clone().oneshot(req("POST","/agente/agendados","http://127.0.0.1:47322",&futuro)).await.unwrap().status(),StatusCode::NOT_FOUND);
+        let arquivo = state.state_file.with_file_name("agente-agendados.json");
+        std::fs::write(&arquivo, r#"[{"id":"a1","conversa":"sumiu","titulo":"","texto":"oi","quando_ms":1000,"criado_ms":1,"estado":"agendado"}]"#).unwrap();
+        agente_rotas::disparar_vencidos(&state, 1000 + 60_000);
+        let lista: Value = serde_json::from_slice(&std::fs::read(&arquivo).unwrap()).unwrap();
+        assert_eq!(lista[0]["estado"],"agendado", "ainda dentro do prazo: tenta de novo");
+        agente_rotas::disparar_vencidos(&state, 1000 + 31 * 60_000);
+        let lista: Value = serde_json::from_slice(&std::fs::read(&arquivo).unwrap()).unwrap();
+        assert_eq!((lista[0]["estado"].as_str(), lista[0]["erro"].as_str()), (Some("falhou"), Some("A conversa foi apagada")));
     }
     #[tokio::test] async fn painel_junta_lista_e_catalogo_e_responde_304_sem_mudanca() {
         let (_dir,state) = fixture();
